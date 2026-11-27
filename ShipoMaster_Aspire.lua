@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.1 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.2 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.1'
+local VERSION = '1.12.2'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local settings_saved = false
@@ -624,6 +624,8 @@ function main(path)
   for _,value in ipairs(roof_mounts) do dialog:AddDropDownListValue('roof_mount',value) end
   local led_reg=Registry('ShipoMasterLED_1')
   for k,v in pairs({LedLength='1000',LedGap='0',LedOffset='0',LedThickness='',LedLine='0',LedWidth=''}) do dialog:AddTextField(k,led_reg:GetString(k,v)) end
+  dialog:AddTextField('LedBoxWidth','')
+  dialog:AddTextField('LedBoxLength','')
   dialog:AddCheckBox('LedMidline',led_reg:GetBool('LedMidline',true))
   local cage_reg=Registry('ShipoMasterCage_1')
   for k,v in pairs(cage_defaults) do dialog:AddTextField(k,(k=='CagePanelT' or k=='CageTrayT') and tostring(thickness) or cage_reg:GetString(k,tostring(v))) end

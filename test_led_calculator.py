@@ -18,6 +18,15 @@ class LedCalculatorTests(unittest.TestCase):
                                 stripThickness=tape,lineDepth=tape/2,stripWidth=13,height=60,panelThickness=thickness))
         code="const fs=require('fs'),vm=require('vm'),c=vm.createContext({});vm.runInContext(fs.readFileSync('led_calculator.js','utf8'),c);const a=JSON.parse(fs.readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(a.map(o=>c.calculateLedBox(o))));"
         results=json.loads(subprocess.run(['node','-e',code],input=json.dumps(cases),capture_output=True,text=True,check=True).stdout)
+        reverse_cases=[o|dict(width=0,currentLength=r['length'],fixedDimension='length') for o,r in zip(cases,results) if o['mode']!=9]
+        reverse_results=json.loads(subprocess.run(['node','-e',code],input=json.dumps(reverse_cases),capture_output=True,text=True,check=True).stdout)
+        originals=[(o,r) for o,r in zip(cases,results) if o['mode']!=9]
+        for (o,forward),reverse in zip(originals,reverse_results):
+            self.assertAlmostEqual(reverse['width'],o['width'],places=6)
+            self.assertAlmostEqual(reverse['length'],forward['length'],places=6)
+            edge=o['bridge']+o['allowance']+o['cutter']/2 if o['closed'] else 0
+            contour=outline_for_mode(o['mode'],reverse['width'],reverse['length']).buffer(-edge-o['thickness']-o['offset']-o['lineDepth'])
+            self.assertAlmostEqual(contour.exterior.length,1010,delta=.002)
         for o,r in zip(cases,results):
             with self.subTest(mode=o['mode'],width=o['width'],closed=o['closed'],thickness=o['thickness'],tape=o['stripThickness']):
                 edge=o['bridge']+o['allowance']+o['cutter']/2 if o['closed'] else 0
@@ -35,6 +44,7 @@ class LedCalculatorTests(unittest.TestCase):
         self.assertIn("LedThickness=''",lua);self.assertIn("LedWidth=''",lua)
         self.assertIn("dialog:GetCheckBox('LedMidline')",lua)
         self.assertIn("dialog:AddCheckBox('LedMidline'",lua)
+        for key in ('LedBoxWidth','LedBoxLength'):self.assertIn("dialog:AddTextField('"+key+"'",lua)
         self.assertEqual(lua.count("Registry('ShipoMasterLED_1')"),2)
         html=Path('ShipoMaster_Aspire.html').read_text(encoding='utf-8')
         for key in ('LedLength','LedGap','LedOffset','LedThickness','LedWidth','LedLine','LedMidline','LedApply'):

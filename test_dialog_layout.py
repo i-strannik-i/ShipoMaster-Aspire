@@ -25,13 +25,25 @@ Object.defineProperty(document.documentElement,'clientHeight',{get:function(){re
 document.addEventListener('DOMContentLoaded',function(){
  updateDimensions();var buttons=document.getElementsByTagName('button');
  for(var i=0;i<buttons.length;i++)if(buttons[i].textContent==='Калькулятор ленты')tab('led',buttons[i]);
+ var bw=document.getElementById('LedBoxWidth'),bl=document.getElementById('LedBoxLength');
+ bw.value='240';bw.focus();bw.dispatchEvent(new Event('input',{bubbles:true}));
+ var widthHeld=bw.value==='240'&&document.activeElement===bw;
+ bl.value='425.268';bl.focus();bl.dispatchEvent(new Event('input',{bubbles:true}));
+ var lengthHeld=bl.value==='425.268'&&document.activeElement===bl&&Math.abs(Number(bw.value)-200)<.001;
+ var unapplied=document.getElementById('dlinna').value==='400'&&document.getElementById('shirina').value==='200';
+ bl.select();var selectionBefore=bl.selectionEnd-bl.selectionStart;updateLedCalculator();
+ var selectionHeld=bl.selectionEnd-bl.selectionStart===selectionBefore;
+ document.getElementById('LedApply').click();
+ var applied=Math.abs(Number(document.getElementById('dlinna').value)-425.268)<.001;
+ document.getElementById('dlinna').value='400';document.getElementById('dlinna').dispatchEvent(new Event('input',{bubbles:true}));
  var input=document.getElementById('LedLength');input.focus();
  window.dispatchEvent(new Event('resize'));
  var page=document.getElementById('led'),dock=document.getElementById('bottomDock');
  var result={pageBottom:page.getBoundingClientRect().bottom,dockTop:dock.getBoundingClientRect().top,
    pageHeight:page.clientHeight,scrollHeight:page.scrollHeight,viewport:window.innerHeight,
    reportedHeight:document.documentElement.clientHeight,focused:document.activeElement===input,value:input.value,
-   result:document.getElementById('ledResult').textContent};
+   widthHeld:widthHeld,lengthHeld:lengthHeld,unapplied:unapplied,applied:applied,selectionHeld:selectionHeld,
+   result:document.getElementById('ledResult').textContent,width:document.getElementById('LedBoxWidth').value,length:document.getElementById('LedBoxLength').value};
  var report=document.createElement('pre');report.id='layoutMetrics';report.style.display='none';report.textContent=JSON.stringify(result);document.body.appendChild(report);
 },false);
 </script>'''%json.dumps(config,ensure_ascii=False)
@@ -50,7 +62,10 @@ document.addEventListener('DOMContentLoaded',function(){
                     self.assertAlmostEqual(m['dockTop']-m['pageBottom'],10,delta=1)
                     self.assertEqual(m['reportedHeight'],790)
                     self.assertTrue(m['focused']);self.assertEqual(m['value'],'1000')
-                    self.assertIn('425,268',m['result'])
+                    for key in ('widthHeld','lengthHeld','unapplied','applied','selectionHeld'):self.assertTrue(m[key],key)
+                    self.assertIn('1000 мм',m['result'])
+                    self.assertAlmostEqual(float(m['length']),425.268,places=3)
+                    self.assertAlmostEqual(float(m['width']),200)
                     if height==1650:
                         self.assertGreater(m['pageHeight'],1100)
                         self.assertLessEqual(m['scrollHeight'],m['pageHeight'])
