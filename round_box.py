@@ -52,15 +52,17 @@ def seam_dimensions(thickness,cutter,gap):
                 land=depth+max(2*thickness,2*cutter))
 
 
-def seam_relief_paths(wall,positions,length,height,end_depth,seam,diameter,margin,panel_guard):
+def seam_relief_paths(wall,positions,length,height,end_depth,seam,diameter,margin,panel_guard,*,root_width=None,protect_ends=True):
     """Blind passes behind projecting heads; keep receiver land and roots intact."""
     radius=diameter/2
-    guards=[panel_guard,box(-seam['depth']-diameter,-diameter,length+seam['depth']+diameter,end_depth),
-            box(-seam['depth']-diameter,height-end_depth,length+seam['depth']+diameter,height+diameter)]
+    guards=[panel_guard]
+    if protect_ends:
+        guards.extend([box(-seam['depth']-diameter,-diameter,length+seam['depth']+diameter,end_depth),
+                       box(-seam['depth']-diameter,height-end_depth,length+seam['depth']+diameter,height+diameter)])
     # Keep a full-height root strip behind the projecting heads. The
     # receiving edge needs the entire original land: its cavities reach
     # inside the wall and must not be crossed by an extra pass.
-    root_width=seam['land']-seam['depth']
+    if root_width is None:root_width=seam['land']-seam['depth']
     guards.extend([box(-seam['depth']-diameter,-diameter,root_width,height+diameter),
                    box(length-seam['land'],-diameter,length+seam['depth']+diameter,height+diameter)])
     protected=unary_union(guards)
@@ -224,6 +226,10 @@ def build_round_box(o):
         positions=sorted((j*step+phase)%C for j in range(count*subdivisions))
         seam_candidates=[x for x in positions if x<path.land+clearance or x>C-path.land-clearance]
         positions=[(j*pitch+phase)%C for j in range(count)]
+        if not closed:
+            # Only recess-centred passes belong in the open-edge seam land.
+            # The dense auxiliary grid also contains stopped rows under tabs.
+            seam_candidates=[x for x in positions if x<path.land+clearance]
         positions=sorted(x for x in positions if path.land+clearance<=x<=C-path.land-clearance)
         subdivisions=1;step=pitch
         if not positions:raise CutterFitError(['Нет места для пропилов вне замка стыка. Увеличьте размеры.'],role='kerf')
@@ -312,9 +318,10 @@ def build_round_box(o):
         for line in strokes:
             if line.buffer(kerf['cutter']/2,quad_segs=64).intersection(protected).area>1e-6:
                 raise CutterFitError(['Полоса фрезы пропилов заходит в шип или его корень. Измените размеры соединения.'],role='kerf')
+        seam_root=seam['land']-seam['depth'] if closed else max(t,cutter)+o['KerfMinWeb']
         seam_strokes=seam_relief_paths(wall,seam_candidates,C,H,end_depth,seam,kerf['cutter'],
-                                      max(t,cutter,o['KerfMinWeb']),protected)
-        kerf=dict(kerf,main_cut_count=len(strokes),seam_cut_count=len(seam_strokes),
+                                      max(t,cutter,o['KerfMinWeb']),protected,root_width=seam_root,protect_ends=closed)
+        kerf=dict(kerf,main_cut_count=len(strokes),seam_cut_count=len(seam_strokes),seam_root_width=seam_root,
                   seam_positions=sorted(set(line.coords[0][0] for line in seam_strokes)),
                   count=len(strokes)+len(seam_strokes))
     elif pattern==1:

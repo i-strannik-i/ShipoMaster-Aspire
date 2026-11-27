@@ -16,6 +16,37 @@ def options(**extra):
 
 
 class SeamReliefTests(unittest.TestCase):
+    def test_open_user_case_first_notch_is_full_length_and_no_stopped_tab_pass(self):
+        r=build(options(mode=11,shirina=118.703,dlinna=474.813,visota=40,
+            bottom_in_grooves=False,KolPoShirine=59,auto_joints=True,KerfToolDiameter=8))
+        verify(r);m=r['round_box'];pitch=m['kerf']['pitch'];p=r['parts'][0];dx,dy=p['origin']
+        extra=[c for c in p['contours'] if c.get('seam_relief')]
+        self.assertEqual(len(extra),1)
+        line=LineString([(x-dx,y-dy) for x,y in extra[0]['points']])
+        self.assertAlmostEqual(line.coords[0][0],pitch/2,places=5)
+        self.assertAlmostEqual(line.length,33.9,delta=.001)
+        self.assertAlmostEqual(line.bounds[1],3.05,delta=.001)
+        for c in p['contours']:
+            if c['closed']:continue
+            x=c['points'][0][0]-dx
+            self.assertAlmostEqual(x/pitch-.5,round(x/pitch-.5),places=5)
+        self.assertGreater(line.bounds[0]-4,4)
+
+    def test_open_seam_uses_recess_centres_and_full_tool_preserves_root_for_all_tools(self):
+        for mode,W,L in ((9,300,300),(10,200,300),(10,300,200),(11,118.703,474.813),(11,474.813,118.703)):
+            for diameter,tool in ((2,0),(3,0),(4,0),(6,0),(6,1),(8,1),(10,1)):
+                with self.subTest(mode=mode,W=W,L=L,diameter=diameter,tool=tool):
+                    r=build(options(mode=mode,shirina=W,dlinna=L,visota=40,bottom_in_grooves=False,
+                        KolPoShirine=59,auto_joints=True,KerfToolDiameter=diameter,kerf_tool_type=tool))
+                    verify(r);m=r['round_box'];p=r['parts'][0];dx,dy=p['origin'];pitch=m['kerf']['pitch']
+                    root=box(-100,-100,m['kerf']['seam_root_width'],140)
+                    for c in p['contours']:
+                        if c['closed']:continue
+                        line=LineString([(x-dx,y-dy) for x,y in c['points']]);x=line.coords[0][0]
+                        self.assertAlmostEqual(x/pitch-.5,round(x/pitch-.5),places=5)
+                        self.assertAlmostEqual(line.length,33.9,delta=.001)
+                        self.assertLess(line.buffer(diameter/2).intersection(root).area,1e-6)
+
     def test_no_intermediate_stopped_passes_under_panel_tabs(self):
         for mode,W,L in ((9,300,300),(10,200,300),(10,300,200),(11,200,300),(11,300,200)):
             for closed in (True,False):
