@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.2 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.3 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.2'
+local VERSION = '1.12.3'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local settings_saved = false
@@ -524,7 +524,7 @@ function OnLuaButton_SaveSettings(dialog)
   save_cage(o)
   Registry('ShipoMasterCage_1'):SetString('cage_export_dir',dialog:GetTextField('cage_export_dir'))
   local led_reg=Registry('ShipoMasterLED_1')
-  for k,v in pairs({LedLength='1000',LedGap='0',LedOffset='0',LedThickness='',LedLine='0',LedWidth=''}) do led_reg:SetString(k,dialog:GetTextField(k) or v) end
+  for k,v in pairs({LedLength='1000',LedCutStep='0',LedGap='0',LedOffset='0',LedThickness='',LedLine='0',LedWidth=''}) do led_reg:SetString(k,dialog:GetTextField(k) or v) end
   led_reg:SetBool('LedMidline',dialog:GetCheckBox('LedMidline'))
   settings_saved=true
   return true
@@ -623,7 +623,7 @@ function main(path)
   dialog:AddDropDownList('roof_mount',roof_mounts[rm+1])
   for _,value in ipairs(roof_mounts) do dialog:AddDropDownListValue('roof_mount',value) end
   local led_reg=Registry('ShipoMasterLED_1')
-  for k,v in pairs({LedLength='1000',LedGap='0',LedOffset='0',LedThickness='',LedLine='0',LedWidth=''}) do dialog:AddTextField(k,led_reg:GetString(k,v)) end
+  for k,v in pairs({LedLength='1000',LedCutStep='0',LedGap='0',LedOffset='0',LedThickness='',LedLine='0',LedWidth=''}) do dialog:AddTextField(k,led_reg:GetString(k,v)) end
   dialog:AddTextField('LedBoxWidth','')
   dialog:AddTextField('LedBoxLength','')
   dialog:AddCheckBox('LedMidline',led_reg:GetBool('LedMidline',true))

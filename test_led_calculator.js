@@ -44,3 +44,34 @@ fields.LedWidth.value='100';ui.updateLedCalculator();assert.equal(fields.LedAppl
 fields.LedWidth.value='13';fields.mode.selectedIndex=9;ui.applyLedSize();assert.equal(fields.dlinna.value,previous);assert.notEqual(fields.shirina.value,'250');
 fields.mode.selectedIndex=2;ui.updateLedCalculator();assert.equal(fields.LedApply.disabled,true);
 console.log('LED calculator: bidirectional width/length, fixed strip perimeter, shape inversion, thickness, live sources, typing and explicit apply passed.');
+
+function cuts(extra,step){return c.calculateLedCutOptions({...base,...extra},step);}
+assert.equal(cuts({},0).enabled,false);
+assert.throws(()=>cuts({},-1));assert.throws(()=>cuts({},NaN));
+let cut=cuts({strip:1000},25);assert.equal(cut.exact,true);assert.equal(cut.segments,40);
+assert.deepEqual(Array.from(cut.items,x=>x.length),[975,1025]);
+cut=cuts({strip:987},25);assert.equal(cut.exact,false);assert.deepEqual(Array.from(cut.items,x=>x.length),[975,1000]);
+for(const item of cut.items){assert.ok(item.result);near(item.result.perimeter,item.length+10);near(item.result.width,200);}
+cut=cuts({strip:1000},16.5);assert.deepEqual(Array.from(cut.items,x=>x.length),[990,1006.5]);
+assert.equal(cuts({strip:990},16.5).exact,true);assert.equal(cuts({strip:.3},.1).exact,true);
+cut=cuts({strip:1000},2000);assert.equal(cut.items[0].result,null);assert.ok(cut.items[0].error);assert.equal(cut.items[1].length,2000);
+cut=cuts({strip:975,gap:0,fixedDimension:'length',currentLength:500},50);
+assert.equal(cut.items[0].result,null);assert.ok(cut.items[1].result);near(cut.items[1].result.length,500);
+for(const mode of [9,10,11])for(const fixedDimension of ['width','length']){
+ const r=cuts({mode,fixedDimension,currentLength:400,strip:987},25);
+ for(const item of r.items){assert.ok(item.result);near(item.result.perimeter,item.length+10);}
+}
+
+for(const [id,value] of Object.entries(values))fields[id].value=value;
+fields.mode.selectedIndex=11;fields.LedMidline.checked=true;
+document.getElementById('LedCutStep').value='25';fields.LedLength.value='987';fields.LedGap.value='0';
+ui.updateLedCalculator();const firstBeforeCut=[fields.shirina.value,fields.dlinna.value];
+assert.equal(fields.LedApply.disabled,true);assert.equal(ui.applyLedSize(),false);
+assert.equal(ui.chooseLedCut('upper'),true);assert.equal(fields.LedLength.value,'1000');assert.equal(fields.LedApply.disabled,false);
+assert.deepEqual([fields.shirina.value,fields.dlinna.value],firstBeforeCut);
+near(ui.updateLedCalculator().perimeter,1000);assert.equal(ui.applyLedSize(),true);
+fields.LedCutStep.value='16,5';ui.updateLedCalculator();assert.equal(fields.LedApply.disabled,true);
+assert.equal(ui.chooseLedCut('lower'),true);assert.equal(fields.LedLength.value,'990');assert.equal(fields.LedApply.disabled,false);
+fields.LedCutStep.value='';ui.updateLedCalculator();assert.equal(fields.ledCutOptions.style.display,'none');
+fields.LedCutStep.value='-5';ui.updateLedCalculator();assert.equal(fields.LedApply.disabled,true);
+console.log('LED cut pitch: exact/decimal multiples, adjacent segments, unavailable geometries, preserved anchor, explicit selection/apply and disabled invalid lengths passed.');
