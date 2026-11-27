@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.3 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.4 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.3'
+local VERSION = '1.12.4'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local settings_saved = false
