@@ -50,7 +50,8 @@ class BoxAssemblyTests(unittest.TestCase):
   self.assertEqual(l.globals().added,0);self.assertIn('не добавлен',l.globals().last_message)
  def test_button_class_and_visibility(self):
   text=Path('ShipoMaster_Aspire.html').read_text('utf-8')
-  self.assertIn('class="LuaButton" id="BoxAssembly"',text)
+  self.assertIn('class="MouseAction" id="BoxAssembly"',text)
+  self.assertIn('class="LuaButton" id="MouseRun"',text)
   self.assertIn("document.getElementById('BoxAssembly').style.display=id==='cage'?'none':''",text)
 
  def test_overlay_side_height_matches_the_actual_cut_end(self):

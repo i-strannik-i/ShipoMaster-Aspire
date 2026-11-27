@@ -4,6 +4,27 @@ from lupa import LuaRuntime
 from geometry_worker import build, lua
 
 class ProjectSettingsTests(unittest.TestCase):
+    def test_native_mouse_bridge_rejects_default_enter_and_consumes_one_action(self):
+        l=self.runtime(3);l.globals().main('unused')
+        l.execute('''
+          mouse_calls=0
+          function OnLuaButton_Create(d) mouse_calls=mouse_calls+1;return true end
+          function OnLuaButton_CageCreate(d) mouse_calls=mouse_calls+1;return true end
+          function OnLuaButton_BoxAssembly(d) mouse_calls=mouse_calls+1;return true end
+        ''')
+        self.assertTrue(l.globals().OnLuaButton_MouseRun(l.globals().dialog))
+        self.assertEqual(l.globals().mouse_calls,0)
+        for i,action in enumerate(('Create','CageCreate','BoxAssembly'),1):
+            l.globals().fields.MouseActionTicket=action
+            self.assertTrue(l.globals().OnLuaButton_MouseRun(l.globals().dialog))
+            self.assertEqual(l.globals().mouse_calls,i)
+            self.assertEqual(l.globals().fields.MouseActionTicket,'')
+            l.globals().OnLuaButton_MouseRun(l.globals().dialog)
+            self.assertEqual(l.globals().mouse_calls,i)
+        l.globals().fields.MouseActionTicket='Enter'
+        l.globals().OnLuaButton_MouseRun(l.globals().dialog)
+        self.assertEqual(l.globals().mouse_calls,3)
+
     def test_round_allowance_minimum_tracks_tool_and_preserves_larger_value(self):
         for mode in ('Круглая коробка','Овальная — эллипс','Овальная — прямые боковины'):
             l=self.runtime(3);l.globals().main('unused')

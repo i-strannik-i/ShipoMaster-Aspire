@@ -58,3 +58,28 @@ events.input({type:'input',target:field});assert.equal(pending.size,1);
 events.click({type:'click',target:{id:'KerfToolPicker',tagName:'BUTTON',className:'ToolPicker'}});
 assert.equal(pending.size,0);assert.equal(saveContext.settingsDirty,false);
 console.log('Tool Database modal: pending autosave cancelled.');
+
+// Native default-button activation and keyboard/programmatic clicks cannot
+// invoke a creation action. A left mouse press arms exactly one action.
+nodes.MouseActionTicket={value:''};let mouseRuns=0,blurred=0;
+nodes.MouseRun={click(){assert.ok(['Create','CageCreate','BoxAssembly'].includes(nodes.MouseActionTicket.value));mouseRuns++;nodes.MouseActionTicket.value='';}};
+const cutField={id:'LedCutStep',tagName:'INPUT',value:'500',blur(){blurred++;}};
+for(const type of ['keydown','keypress','keyup']){
+ let cancelled=false,stopped=false;
+ events[type]({type,key:'Enter',keyCode:13,target:cutField,preventDefault(){cancelled=true},stopImmediatePropagation(){stopped=true}});
+ assert.equal(cancelled,true);assert.equal(stopped,true);assert.equal(cutField.value,'500');
+}
+assert.equal(blurred,1);assert.equal(mouseRuns,0);
+assert.equal(saveContext.runMouseAction({},'Create'),false);assert.equal(mouseRuns,0);
+saveContext.armMouseAction({which:1,button:0},'Create');
+events.keydown({type:'keydown',key:'Enter',keyCode:13,target:cutField,preventDefault(){},stopImmediatePropagation(){}});
+saveContext.runMouseAction({},'Create');assert.equal(mouseRuns,0);
+for(const action of ['Create','CageCreate','BoxAssembly']){
+ saveContext.armMouseAction({which:1,button:0},action);saveContext.runMouseAction({},action);assert.equal(nodes.MouseActionTicket.value,'');
+ saveContext.runMouseAction({},action);
+ assert.ok(html.includes('class="MouseAction" id="'+action+'"'));
+ assert.ok(!html.includes('class="LuaButton" id="'+action+'"'));
+}
+assert.equal(mouseRuns,3);
+saveContext.armMouseAction({which:3,button:2},'Create');saveContext.runMouseAction({},'Create');assert.equal(mouseRuns,3);
+console.log('Enter/numpad Enter cancelled; typing preserved; keyboard and unarmed clicks blocked; left mouse actions execute once.');

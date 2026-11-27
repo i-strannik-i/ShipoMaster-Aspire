@@ -2,6 +2,35 @@
 var aboutVersionChecked=false;
 var settingsSaveTimer=null;
 var settingsDirty=false;
+var armedMouseAction=null;
+function armMouseAction(event,action){
+  event=event||window.event;
+  var left=event&&(event.which?event.which===1:event.button===0||event.button===1);
+  armedMouseAction=left?action:null;
+}
+function runMouseAction(event,action){
+  if(armedMouseAction!==action)return false;
+  armedMouseAction=null;
+  document.getElementById('MouseActionTicket').value=action;
+  document.getElementById('MouseRun').click();return false;
+}
+function blockDialogEnter(event){
+  event=event||window.event;if(!event)return;
+  if(event.type==='keydown'){
+    armedMouseAction=null;
+    var ticket=document.getElementById('MouseActionTicket');if(ticket)ticket.value='';
+  }
+  if(event.key!=='Enter'&&event.keyCode!==13&&event.which!==13)return;
+  if(event.preventDefault)event.preventDefault();event.returnValue=false;event.cancelBubble=true;
+  if(event.stopImmediatePropagation)event.stopImmediatePropagation();else if(event.stopPropagation)event.stopPropagation();
+  if(event.type==='keydown'){
+    var target=event.target||event.srcElement,tag=target?String(target.tagName).toLowerCase():'';
+    if((tag==='input'||tag==='select')&&target.blur)target.blur();
+    if(typeof updateLedCalculator==='function')updateLedCalculator();
+    queueSettingsSave();
+  }
+  return false;
+}
 function isNativeFieldEditing(){
   var el=document.activeElement;if(!el)return false;
   var tag=String(el.tagName).toLowerCase(),type=String(el.type||'text').toLowerCase();
@@ -47,6 +76,14 @@ function checkVersionOnAbout(){if(aboutVersionChecked)return;aboutVersionChecked
 function refreshUpdateButton(){var value=document.getElementById('update_available');if(value)document.getElementById('InstallUpdate').style.display=value.value==='1'?'inline-block':'none';}
 if(document.addEventListener)document.addEventListener('DOMContentLoaded',function(){resizeDialogLayout();refreshUpdateButton();},false);
 if(document.addEventListener){
+  document.addEventListener('keydown',blockDialogEnter,true);
+  document.addEventListener('keypress',blockDialogEnter,true);
+  document.addEventListener('keyup',blockDialogEnter,true);
+  document.addEventListener('mouseup',function(event){
+    var target=event.target;
+    while(target&&String(target.tagName).toLowerCase()!=='button')target=target.parentNode;
+    if(!target||target.id!==armedMouseAction)armedMouseAction=null;
+  },true);
   document.addEventListener('input',queueSettingsSave,false);
   document.addEventListener('change',queueSettingsSave,false);
   document.addEventListener('click',queueSettingsSave,false);

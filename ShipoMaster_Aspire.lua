@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.6 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.7 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.6'
+local VERSION = '1.12.7'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local settings_saved = false
@@ -462,6 +462,15 @@ function OnLuaButton_BoxAssembly(dialog)
   return true
 end
 
+function OnLuaButton_MouseRun(dialog)
+  local action=dialog:GetTextField('MouseActionTicket')
+  dialog:UpdateTextField('MouseActionTicket','')
+  if action=='Create' then return OnLuaButton_Create(dialog) end
+  if action=='CageCreate' then return OnLuaButton_CageCreate(dialog) end
+  if action=='BoxAssembly' then return OnLuaButton_BoxAssembly(dialog) end
+  return true
+end
+
 function OnLuaButton_Create(dialog)
   local o = read_fields(dialog)
   if not o then return true end
@@ -591,6 +600,7 @@ function main(path)
     reg:SetBool('UserCutterSet_2_3_4_6',true)
   end
   local dialog = HTML_Dialog(false,'file:'..path..'\\ShipoMaster_Aspire.html',900,790,TITLE)
+  dialog:AddTextField('MouseActionTicket','')
   for k,v in pairs(number_defaults) do
     local value = k == 'dMaterial' and thickness or reg:GetString(k,tostring(v))
     if (k == 'DMaterialDna' and reg:GetBool('bottom_same',true)) or

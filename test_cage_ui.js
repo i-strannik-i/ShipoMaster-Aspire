@@ -9,7 +9,7 @@ fields.CageShelfLevels.value='400;750,5';fields.CageShelves.value='2';context.up
 assert.ok(!/NaN|Infinity/.test(fields.cagePreview.innerHTML));
 const html=fs.readFileSync('ShipoMaster_Aspire.html','utf8');
 assert.ok(html.includes("tab('cage',this)"));assert.ok(html.includes('id="CageExport"'));assert.ok(html.includes("id==='cage'?'none'"));
-for(const id of ['CageCreate','CageExport'])assert.ok(html.includes('class="LuaButton" id="'+id+'"'),'Aspire requires exact LuaButton class');
+assert.ok(html.includes('class="MouseAction" id="CageCreate"'));assert.ok(html.includes('class="LuaButton" id="CageExport"'));assert.ok(html.includes('class="LuaButton" id="MouseRun"'));
 console.log('Cage preview and tab: passed.');
 
 assert.ok(fields.cagePreview.innerHTML.includes('Ширина X: 600 мм'));

@@ -48,12 +48,20 @@ document.addEventListener('DOMContentLoaded',function(){
  document.getElementById('LedApplyTable').click();
  var pairApplied=document.getElementById('dlinna').value===document.getElementById('LedBoxLength').value&&document.getElementById('shirina').value===document.getElementById('LedBoxWidth').value;
  var input=document.getElementById('LedCutStep');input.focus();
+ var nativeCreates=0,mouseRun=document.getElementById('MouseRun');
+ mouseRun.onclick=function(){if(document.getElementById('MouseActionTicket').value==='Create')nativeCreates++;document.getElementById('MouseActionTicket').value='';return false;};
+ var enterCancelled=true;
+ ['keydown','keypress','keyup'].forEach(function(type){var e=new KeyboardEvent(type,{key:'Enter',code:'NumpadEnter',keyCode:13,which:13,bubbles:true,cancelable:true});input.dispatchEvent(e);enterCancelled=enterCancelled&&e.defaultPrevented;});
+ var createButton=document.getElementById('Create');createButton.click();var keyboardDidNotCreate=nativeCreates===0&&input.value==='500';
+ createButton.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0,buttons:1}));
+ createButton.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));createButton.click();createButton.click();
+ var oneMouseCreated=nativeCreates===1;input.focus();
  window.dispatchEvent(new Event('resize'));
  var page=document.getElementById('led'),dock=document.getElementById('bottomDock');
  var result={pageBottom:page.getBoundingClientRect().bottom,dockTop:dock.getBoundingClientRect().top,
    pageHeight:page.clientHeight,scrollHeight:page.scrollHeight,viewport:window.innerHeight,
    reportedHeight:document.documentElement.clientHeight,focused:document.activeElement===input,value:input.value,
-   widthHeld:widthHeld,lengthHeld:lengthHeld,unapplied:unapplied,applied:applied,selectionHeld:selectionHeld,cutBlocked:cutBlocked,cutChosen:cutChosen,secondPairChosen:secondPairChosen,paginationWorks:paginationWorks,pairApplied:pairApplied,
+   widthHeld:widthHeld,lengthHeld:lengthHeld,unapplied:unapplied,applied:applied,selectionHeld:selectionHeld,cutBlocked:cutBlocked,cutChosen:cutChosen,secondPairChosen:secondPairChosen,paginationWorks:paginationWorks,pairApplied:pairApplied,enterCancelled:enterCancelled,keyboardDidNotCreate:keyboardDidNotCreate,oneMouseCreated:oneMouseCreated,
    result:document.getElementById('ledResult').textContent,width:document.getElementById('LedBoxWidth').value,length:document.getElementById('LedBoxLength').value};
  var report=document.createElement('pre');report.id='layoutMetrics';report.style.display='none';report.textContent=JSON.stringify(result);document.body.appendChild(report);
 },false);
@@ -73,7 +81,7 @@ document.addEventListener('DOMContentLoaded',function(){
                     self.assertAlmostEqual(m['dockTop']-m['pageBottom'],10,delta=1)
                     self.assertEqual(m['reportedHeight'],790)
                     self.assertTrue(m['focused']);self.assertEqual(m['value'],'500')
-                    for key in ('widthHeld','lengthHeld','unapplied','applied','selectionHeld','cutBlocked','cutChosen','secondPairChosen','paginationWorks','pairApplied'):self.assertTrue(m[key],key)
+                    for key in ('widthHeld','lengthHeld','unapplied','applied','selectionHeld','cutBlocked','cutChosen','secondPairChosen','paginationWorks','pairApplied','enterCancelled','keyboardDidNotCreate','oneMouseCreated'):self.assertTrue(m[key],key)
                     self.assertIn('1500',m['result'])
                     self.assertGreater(float(m['length']),0)
                     self.assertGreater(float(m['width']),0)
