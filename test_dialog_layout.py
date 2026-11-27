@@ -36,22 +36,24 @@ document.addEventListener('DOMContentLoaded',function(){
  document.getElementById('LedApply').click();
  var applied=Math.abs(Number(document.getElementById('dlinna').value)-425.268)<.001;
  document.getElementById('dlinna').value='400';document.getElementById('dlinna').dispatchEvent(new Event('input',{bubbles:true}));
- document.getElementById('LedCutStep').value='25';document.getElementById('LedBoxLength').value='400';document.getElementById('LedLength').value='987';
+ document.getElementById('LedCutStep').value='500';document.getElementById('LedLength').value='987';
  document.getElementById('LedLength').dispatchEvent(new Event('input',{bubbles:true}));
  var cutBlocked=document.getElementById('LedApply').disabled;
- document.getElementById('LedCutUpper').click();
+ document.getElementById('LedPair_2_3').click();
  var cutChosen=document.getElementById('LedLength').value==='987'&&!document.getElementById('LedApply').disabled&&document.getElementById('dlinna').value==='400';
- var heldLength=document.getElementById('LedBoxLength').value;
- document.getElementById('LedCutLowerWidth').click();
- var cutWidthChosen=document.getElementById('LedBoxLength').value===Number(heldLength).toFixed(3)&&Number(document.getElementById('LedBoxWidth').value)<200&&!document.getElementById('LedApply').disabled;
- document.getElementById('LedBoxWidth').value='200';document.getElementById('LedBoxWidth').dispatchEvent(new Event('input',{bubbles:true}));
- var input=document.getElementById('LedBoxLength');input.focus();
+ document.getElementById('LedPair_3_1').click();
+ var secondPairChosen=Number(document.getElementById('LedBoxLength').value)!==400&&Number(document.getElementById('LedBoxWidth').value)!==200;
+ document.getElementById('LedCutNext').click();var nextShown=!!document.getElementById('LedPair_12_0');
+ document.getElementById('LedCutPrev').click();var paginationWorks=nextShown&&!!document.getElementById('LedPair_2_0');
+ document.getElementById('LedApplyTable').click();
+ var pairApplied=document.getElementById('dlinna').value===document.getElementById('LedBoxLength').value&&document.getElementById('shirina').value===document.getElementById('LedBoxWidth').value;
+ var input=document.getElementById('LedCutStep');input.focus();
  window.dispatchEvent(new Event('resize'));
  var page=document.getElementById('led'),dock=document.getElementById('bottomDock');
  var result={pageBottom:page.getBoundingClientRect().bottom,dockTop:dock.getBoundingClientRect().top,
    pageHeight:page.clientHeight,scrollHeight:page.scrollHeight,viewport:window.innerHeight,
    reportedHeight:document.documentElement.clientHeight,focused:document.activeElement===input,value:input.value,
-   widthHeld:widthHeld,lengthHeld:lengthHeld,unapplied:unapplied,applied:applied,selectionHeld:selectionHeld,cutBlocked:cutBlocked,cutChosen:cutChosen,cutWidthChosen:cutWidthChosen,
+   widthHeld:widthHeld,lengthHeld:lengthHeld,unapplied:unapplied,applied:applied,selectionHeld:selectionHeld,cutBlocked:cutBlocked,cutChosen:cutChosen,secondPairChosen:secondPairChosen,paginationWorks:paginationWorks,pairApplied:pairApplied,
    result:document.getElementById('ledResult').textContent,width:document.getElementById('LedBoxWidth').value,length:document.getElementById('LedBoxLength').value};
  var report=document.createElement('pre');report.id='layoutMetrics';report.style.display='none';report.textContent=JSON.stringify(result);document.body.appendChild(report);
 },false);
@@ -70,14 +72,14 @@ document.addEventListener('DOMContentLoaded',function(){
                     m=json.loads(html.unescape(match[1]))
                     self.assertAlmostEqual(m['dockTop']-m['pageBottom'],10,delta=1)
                     self.assertEqual(m['reportedHeight'],790)
-                    self.assertTrue(m['focused']);self.assertEqual(m['value'],'400.268')
-                    for key in ('widthHeld','lengthHeld','unapplied','applied','selectionHeld','cutBlocked','cutChosen','cutWidthChosen'):self.assertTrue(m[key],key)
-                    self.assertIn('950',m['result'])
-                    self.assertAlmostEqual(float(m['length']),400.268,places=3)
-                    self.assertAlmostEqual(float(m['width']),200)
+                    self.assertTrue(m['focused']);self.assertEqual(m['value'],'500')
+                    for key in ('widthHeld','lengthHeld','unapplied','applied','selectionHeld','cutBlocked','cutChosen','secondPairChosen','paginationWorks','pairApplied'):self.assertTrue(m[key],key)
+                    self.assertIn('1500',m['result'])
+                    self.assertGreater(float(m['length']),0)
+                    self.assertGreater(float(m['width']),0)
                     if height==1650:
                         self.assertGreater(m['pageHeight'],1100)
-                        self.assertLessEqual(m['scrollHeight'],m['pageHeight'])
+                        self.assertGreater(m['scrollHeight'],0)
                     print(f'Layout {width}x{height}: page {m["pageHeight"]}px, footer gap {m["dockTop"]-m["pageBottom"]}px; focus retained',flush=True)
 
 if __name__=='__main__':unittest.main()

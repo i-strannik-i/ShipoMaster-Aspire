@@ -6,32 +6,33 @@ from geometry_worker import build
 from verify_all_modes import verify
 
 class LedCalculatorTests(unittest.TestCase):
-    def test_cut_pitch_candidates_match_real_contours_and_preserve_edited_dimension(self):
+    def test_full_cut_table_pairs_match_real_contours_and_ignore_source_dimensions(self):
         cases=[]
         for mode in (9,10,11):
-            for fixed in ('width','length'):
-                for closed in (False,True):
-                    for step in (16.5,25):
-                        cases.append(dict(mode=mode,fixedDimension=fixed,width=200,currentLength=400,thickness=3,cutter=3,
-                            closed=closed,bridge=5,allowance=.05,strip=0,gap=10,offset=1,stripThickness=6,lineDepth=3,
-                            stripWidth=13,height=40,panelThickness=3,cutStep=step))
+            for closed in (False,True):
+                for step in (16.5,500):
+                    cases.append(dict(mode=mode,width=200,currentLength=400,thickness=3,cutter=3,
+                        closed=closed,bridge=5,allowance=.05,strip=0,gap=10,offset=1,stripThickness=6,lineDepth=3,
+                        stripWidth=13,height=40,panelThickness=3,cutStep=step))
         code="const fs=require('fs'),vm=require('vm'),c=vm.createContext({});vm.runInContext(fs.readFileSync('led_calculator.js','utf8'),c);const a=JSON.parse(fs.readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(a.map(o=>c.calculateLedCutOptions(o,o.cutStep))));"
         outputs=json.loads(subprocess.run(['node','-e',code],input=json.dumps(cases),capture_output=True,text=True,check=True).stdout)
-        altered=[o|{'strip':99999} for o in cases]
+        altered=[o|{'strip':99999,'width':1,'currentLength':9999} for o in cases]
         again=json.loads(subprocess.run(['node','-e',code],input=json.dumps(altered),capture_output=True,text=True,check=True).stdout)
-        self.assertEqual(outputs,again,'Desired strip length must not affect cut-pitch sizing')
-        for o,cut in zip(cases,outputs):
+        self.assertEqual(outputs,again,'Neither source dimensions nor desired strip length may determine the pairs')
+        count=0
+        for o,table in zip(cases,outputs):
+            self.assertEqual([r['segments'] for r in table['items']],list(range(1,11)))
             edge=o['bridge']+o['allowance']+o['cutter']/2 if o['closed'] else 0
             inset=edge+o['thickness']+o['offset']+o['lineDepth']
-            original=outline_for_mode(o['mode'],o['width'],o['width'] if o['mode']==9 else o['currentLength']).buffer(-inset)
-            self.assertAlmostEqual(cut['requiredStrip'],original.exterior.length-o['gap'],delta=.002)
-            for item in cut['items']:
-                self.assertAlmostEqual(item['length'],item['segments']*o['cutStep'])
-                for variant in item['variants']:
-                    self.assertIsNotNone(variant['result']);r=variant['result']
-                    contour=outline_for_mode(o['mode'],r['width'],r['length']).buffer(-inset)
-                    self.assertAlmostEqual(contour.exterior.length,item['length']+o['gap'],delta=.002)
-                    if o['mode']!=9:self.assertAlmostEqual(r['length'] if variant['fixedDimension']=='length' else r['width'],400 if variant['fixedDimension']=='length' else 200)
+            for row in table['items']:
+                self.assertAlmostEqual(row['length'],row['segments']*o['cutStep'])
+                for pair in row['pairs']:
+                    count+=1
+                    contour=outline_for_mode(o['mode'],pair['width'],pair['length']).buffer(-inset)
+                    self.assertAlmostEqual(contour.exterior.length,row['length']+o['gap'],delta=.002)
+                    self.assertAlmostEqual(pair['length']/pair['width'],pair['ratio'])
+        self.assertGreater(count,200)
+        print(f'Independent inner-contour checks: {count} dimension pairs',flush=True)
 
     def test_inverse_matches_actual_inner_parallel_contour_and_created_dimensions(self):
         cases=[]
