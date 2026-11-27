@@ -1,8 +1,38 @@
 """Rounded sacrificial ribs, designed from an accessible cutter-centre region."""
-from math import pi, sin, cos
+from math import pi, sin, cos, acos
 from shapely.geometry import box, LineString, Point
 from shapely.ops import unary_union
 from cutter_checks import CutterFitError
+
+
+def curved_locked_cut(base,contacts,cutter,interference,*,half_width):
+    """Leave two press ribs using real planar cutter discs, without warping them.
+
+    Each contact is a nominal finger-end point and a unit direction INTO the
+    mortise. Interference is measured along that physical end tangent.
+    """
+    radius=max(cutter/2,.005);rib_radius=.5;stroke=.025
+    centers=base.buffer(-radius,quad_segs=96);arcs=[]
+    for (px,py),(tx,ty) in contacts:
+        nx,ny=ty,-tx
+        cx,cy=px+(interference-rib_radius)*tx,py+(interference-rib_radius)*ty
+        def point(u,v):return cx+u*nx+v*tx,cy+u*ny+v*ty
+        from shapely.geometry import Polygon
+        stem=Polygon([point(-rib_radius,-4*radius-10),point(rib_radius,-4*radius-10),
+                      point(rib_radius,0),point(-rib_radius,0)])
+        rib=stem.union(Point(cx,cy).buffer(rib_radius,quad_segs=96))
+        centers=centers.difference(rib.buffer(radius,quad_segs=96))
+        orbit=radius+rib_radius+stroke
+        # Only the front part of the orbit is needed to mill the rib tip.
+        # The discarded side tails made oversized, asymmetric-looking lobes.
+        angle=acos(min(1,max(.001,half_width)/orbit))
+        arc=LineString([point(orbit*cos(angle+(pi-2*angle)*j/192),
+                             orbit*sin(angle+(pi-2*angle)*j/192)) for j in range(193)])
+        arcs.append(arc.buffer(stroke,quad_segs=96))
+    cut=unary_union([centers,*arcs]).buffer(radius,quad_segs=96)
+    if cut.geom_type!='Polygon' or cut.interiors:
+        raise CutterFitError(['Для подминаемых замков не хватает длины паза. Уменьшите количество шипов или натяг.'])
+    return cut.simplify(.0002,preserve_topology=True)
 
 
 def locked_cut(x0,y0,x1,y1,cutter,gap,interference,*,closed=True):

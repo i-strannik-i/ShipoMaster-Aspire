@@ -50,7 +50,7 @@ class GeometryTests(unittest.TestCase):
 
     def test_bad_dimensions_rejected_before_any_output(self):
         for bad in ({'shirina':-1},{'Zazor':2},{'dFreza':12},
-                    {'KolPoVisote':0},{'mode':9},{'mode':6,'RazmerPror':500},
+                    {'KolPoVisote':0},{'mode':12},{'mode':6,'RazmerPror':500},
                     {'mode':3,'KolPeregorodokPoDline':20,'dlinna':100}):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):build(bad)

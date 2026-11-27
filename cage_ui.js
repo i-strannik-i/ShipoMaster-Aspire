@@ -5,6 +5,7 @@ function chooseCagePdfPaper(preset){
 }
 function rotateCagePdfPaper(){var a=document.getElementById('CagePdfWidth'),b=document.getElementById('CagePdfHeight'),v=a.value;a.value=b.value;b.value=v;}
 function updateCagePreview(){
+  if(typeof isNativeFieldEditing==='function'&&isNativeFieldEditing())return;
   var host=document.getElementById('cagePreview');if(!host)return;
   function n(id,fallback){var el=document.getElementById(id),v=el?parseFloat(el.value.replace(',','.')):NaN;return isFinite(v)?v:fallback;}
   var w=n('CageWidth',0),d=n('CageDepth',0),h=n('CageHeight',0),a=n('CageTubeA',20),b=n('CageTubeB',30);

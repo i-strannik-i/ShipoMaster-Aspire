@@ -8,7 +8,7 @@ from kerf_bending import plan_kerfs
 
 def relieved_rectangle(x0,y0,x1,y1,cutter):
     cut=box(x0,y0,x1,y1)
-    r=cutter/2
+    r=cutter/2+.05 if cutter else 0
     if r:
         d=r/sqrt(2)
         for x,sx in ((x0,1),(x1,-1)):
@@ -27,8 +27,8 @@ def add_curved_roof(layer,opts,shape_factory):
     rise=radius-offset;neutral=radius+k*thickness;developed=neutral*angle
     kerf=None
     if opts['roof_cut_type']==2:
-        kerf=plan_kerfs(radius,angle,thickness,cutter,opts['KerfRemaining'],
-                        opts['KerfTolerance'],opts['KerfMinWeb'],k)
+        kerf=plan_kerfs(radius,angle,thickness,opts['KerfToolDiameter'] or cutter,opts['KerfRemaining'],
+                        opts['KerfTolerance'],opts['KerfMinWeb'],k,opts['kerf_tool_type'])
         neutral=kerf['neutral_radius'];developed=kerf['developed_length']
     count=int(opts['KolPoShirine']) if opts['count_mode']==1 else max(1,round((developed/opts['DlinaShipa']-1)/2))
     pitch=developed/(2*count+1);step=angle/(2*count+1)
@@ -63,10 +63,19 @@ def add_curved_roof(layer,opts,shape_factory):
                     [point(-alpha+angle*j/steps,cap_radius) for j in range(steps+1)]+
                     [(spring-sign*0.002,middle+width/2)])
         shape.geometry=shape.geometry.union(cap)
+        if cutter:
+            # The wider arched cap creates two re-entrant shoulders where it
+            # meets the rectangular wall. Add local fillets instead of leaving
+            # sharp corners a profile cutter cannot reach.
+            fillet=cutter/2+.05
+            rounded=shape.geometry.buffer(fillet,quad_segs=64).buffer(-fillet,quad_segs=64)
+            for y in (middle-width/2,middle+width/2):
+                region=Point(spring,y).buffer(2*fillet,quad_segs=64)
+                shape.geometry=shape.geometry.union(rounded.intersection(region))
         if overlay:
             for lo,hi in bands:
                 shape.geometry=shape.geometry.union(sector(lo,hi,radius-0.002,outer_radius))
-            r=cutter/2;diagonal=r/sqrt(2)
+            r=cutter/2+.05 if cutter else 0;diagonal=r/sqrt(2)
             if r:
                 for lo,hi in bands:
                     for phi,direction in ((lo,-1),(hi,1)):
@@ -93,7 +102,7 @@ def add_curved_roof(layer,opts,shape_factory):
                 clearance=gap/neutral;lo-=clearance;hi+=clearance
                 inner,outer=radius-gap,radius+thickness+gap
                 cut=sector(lo,hi,inner,outer)
-                r=cutter/2;diagonal=r/sqrt(2)
+                r=cutter/2+.05 if cutter else 0;diagonal=r/sqrt(2)
                 if r:
                     for phi,tangent_sign in ((lo,1),(hi,-1)):
                         for radial,radial_sign in ((inner,1),(outer,-1)):
@@ -126,7 +135,7 @@ def add_curved_roof(layer,opts,shape_factory):
     roof=shape_factory(layer,affinity.translate(make_valid(panel),dx,dy));roof.Name='ROOF'
     if kerf:
         roof.stroke_settings=dict(operation='blind_kerf',side='inside',
-            depth=kerf['depth'],remaining=kerf['remaining'],cutter=cutter,layer=kerf['layer'])
+            depth=kerf['depth'],remaining=kerf['remaining'],cutter=kerf['cutter'],effective_width=kerf['effective_width'],tool_shape=kerf['tool_shape'],layer=kerf['layer'])
         for row in range(kerf['count']):
             y=dy+(row+0.5)*kerf['pitch']
             clipped=LineString([(dx-1,y),(dx+panel_length+1,y)]).intersection(roof.geometry)

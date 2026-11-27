@@ -71,15 +71,15 @@ def ВставитьВырезыПодШипыВСередине(RasstoyanieOtKr
     Yc_save = 0
     if Diam_frez != 0 and not F.joint_locks:
         for i in range(vint(1), vint(N)+1):
-            s25 = ActiveLayer.CreateEllipse(slot_left + Diam_frez - ofs, Yc + Diam_frez - ofs - F.Zazor, slot_left - ofs, Yc - ofs - F.Zazor)
+            s25 = ActiveLayer.CreateReliefEllipse(slot_left + Diam_frez - ofs, Yc + Diam_frez - ofs - F.Zazor, slot_left - ofs, Yc - ofs - F.Zazor)
             s = s25.Trim(s, False, False)
-            s25 = ActiveLayer.CreateEllipse(slot_right - Diam_frez + ofs, Yc + Diam_frez - ofs - F.Zazor, slot_right + ofs, Yc - ofs - F.Zazor)
+            s25 = ActiveLayer.CreateReliefEllipse(slot_right - Diam_frez + ofs, Yc + Diam_frez - ofs - F.Zazor, slot_right + ofs, Yc - ofs - F.Zazor)
             s = s25.Trim(s, False, False)
             Yc_save = Yc
             Yc = Yc + VisotaVireza
-            s251 = ActiveLayer.CreateEllipse(slot_left + Diam_frez - ofs, Yc + ofs + F.Zazor, slot_left - ofs, Yc - Diam_frez + ofs + F.Zazor)
+            s251 = ActiveLayer.CreateReliefEllipse(slot_left + Diam_frez - ofs, Yc + ofs + F.Zazor, slot_left - ofs, Yc - Diam_frez + ofs + F.Zazor)
             s = s251.Trim(s, False, False)
-            s251 = ActiveLayer.CreateEllipse(slot_right - Diam_frez + ofs, Yc + ofs + F.Zazor, slot_right + ofs, Yc - Diam_frez + ofs + F.Zazor)
+            s251 = ActiveLayer.CreateReliefEllipse(slot_right - Diam_frez + ofs, Yc + ofs + F.Zazor, slot_right + ofs, Yc - Diam_frez + ofs + F.Zazor)
             s = s251.Trim(s, False, False)
             Yc = Yc + VisotaVireza
     i = vint(Storona)
@@ -136,7 +136,7 @@ def ВставитьВырезПерегородкиСОднойСтороны(K
     s_SizeWidth = 0
     s_SizeWidth = s.SizeWidth
     for i in range(vint(1), vint(N)+1):
-        s25 = ActiveLayer.CreateRectangle(Xc, Yc + ShirinaVireza, Xc + VisotaVireza, Yc)
+        s25 = ActiveLayer.CreateRectangle(Xc, Yc + ShirinaVireza + F.Zazor, Xc + VisotaVireza, Yc - F.Zazor)
         s = s25.Trim(s, False, False)
         Yc = Yc + ShirinaVireza + ShagVirezovPoY
     ofs = 0
@@ -146,18 +146,18 @@ def ВставитьВырезПерегородкиСОднойСтороны(K
     ofs = sin(45 * PI / 180)
     ofs = (1 - ofs) * Diam_frez / 2
     Xc = s_LeftX + Diam_frez / sqrt(2)
-    Yc = s_BottomY + Diam_frez / sqrt(2)
+    Yc = s_BottomY + Diam_frez / sqrt(2) - F.Zazor
     Xcr = Xc + s_SizeWidth - TolshinaMat * 2
     Yc_save = 0
     if Diam_frez != 0:
         for i in range(vint(1), vint(N)+1):
-            s25 = ActiveLayer.CreateEllipse(Xc - Diam_frez + ofs, Yc + ofs, Xc + ofs, Yc - Diam_frez + ofs)
+            s25 = ActiveLayer.CreateReliefEllipse(Xc - Diam_frez + ofs, Yc + ofs, Xc + ofs, Yc - Diam_frez + ofs)
             s = s25.Trim(s, False, False)
             Yc_save = Yc
-            Yc = Yc + ShirinaVireza - 2 * Diam_frez / sqrt(2)
-            s251 = ActiveLayer.CreateEllipse(Xc - Diam_frez + ofs, Yc + Diam_frez - ofs, Xc + ofs, Yc - ofs)
+            Yc = Yc + ShirinaVireza + 2 * F.Zazor - 2 * Diam_frez / sqrt(2)
+            s251 = ActiveLayer.CreateReliefEllipse(Xc - Diam_frez + ofs, Yc + Diam_frez - ofs, Xc + ofs, Yc - ofs)
             s = s251.Trim(s, False, False)
-            Yc = Yc + ShagVirezovPoY + 2 * Diam_frez / sqrt(2)
+            Yc = Yc + ShagVirezovPoY - 2 * F.Zazor + 2 * Diam_frez / sqrt(2)
     i = vint(Storona)
     while i > 0:
         s.Rotate(-90)
@@ -226,11 +226,11 @@ def ВставитьВырезСОднойСтороны(CntS, Diam_frez, Tolshi
     Yc_save = 0
     if Diam_frez != 0:
         for i in range(vint(1), vint(N)+1):
-            s25 = ActiveLayer.CreateEllipse(Xc - Diam_frez + ofs, Yc + ofs, Xc + ofs, Yc - Diam_frez + ofs)
+            s25 = ActiveLayer.CreateReliefEllipse(Xc - Diam_frez + ofs, Yc + ofs, Xc + ofs, Yc - Diam_frez + ofs)
             s = s25.Trim(s, False, False)
             Yc_save = Yc
             Yc = Yc + выс_шип
-            s251 = ActiveLayer.CreateEllipse(Xc - Diam_frez + ofs, Yc + Diam_frez - ofs, Xc + ofs, Yc - ofs)
+            s251 = ActiveLayer.CreateReliefEllipse(Xc - Diam_frez + ofs, Yc + Diam_frez - ofs, Xc + ofs, Yc - ofs)
             s = s251.Trim(s, False, False)
             Yc = Yc + выс_шип
     i = Storona
@@ -293,9 +293,10 @@ def ВставитьШипСОднойСтороны(CntS, Diam_frez, Tolshina, 
     Yc = Yc + выс_шип
     # An inset bottom creates enclosed mortises. Preserve their centre and
     # expand both walls; ordinary edge joints retain their nominal depth.
-    cross_gap = float(F.Zazor) if SmeshenieNaDno > 0 else 0.0
+    cross_gap = float(F.Zazor) if SmeshenieNaDno > 0 or ActiveLayer.receiver_is_closed else 0.0
     slot_left = Xc - Tolshina + SmeshenieNaDno - cross_gap
     slot_right = Xc + SmeshenieNaDno + cross_gap
+    ActiveLayer.capture_receiver=True
     for i in range(vint(0), vint(N - 1)+1):
         if F.joint_locks:
             s25 = ActiveLayer.CreateLockedJoint(slot_left,Yc-F.Zazor,slot_right,Yc+выс_шип+F.Zazor,F.Zazor,F.LockInterference,SmeshenieNaDno>0)
@@ -313,19 +314,20 @@ def ВставитьШипСОднойСтороны(CntS, Diam_frez, Tolshina, 
     Yc_save = 0
     if Diam_frez != 0 and not F.joint_locks:
         for i in range(vint(1), vint(N)+1):
-            s25 = ActiveLayer.CreateEllipse(slot_right - Diam_frez + ofs, Yc + Diam_frez - ofs - F.Zazor, slot_right + ofs, Yc - ofs - F.Zazor)
+            s25 = ActiveLayer.CreateReliefEllipse(slot_right - Diam_frez + ofs, Yc + Diam_frez - ofs - F.Zazor, slot_right + ofs, Yc - ofs - F.Zazor)
             s = s25.Trim(s, False, False)
-            if (DnoVPaz == True or DelatProrezi == True) and SmeshenieNaDno > 0:
-                s25 = ActiveLayer.CreateEllipse(slot_left + Diam_frez - ofs, Yc + Diam_frez - ofs - F.Zazor, slot_left - ofs, Yc - ofs - F.Zazor)
+            if ((DnoVPaz == True or DelatProrezi == True) and SmeshenieNaDno > 0) or ActiveLayer.receiver_is_closed:
+                s25 = ActiveLayer.CreateReliefEllipse(slot_left + Diam_frez - ofs, Yc + Diam_frez - ofs - F.Zazor, slot_left - ofs, Yc - ofs - F.Zazor)
                 s = s25.Trim(s, False, False)
             Yc_save = Yc
             Yc = Yc + выс_шип
-            s251 = ActiveLayer.CreateEllipse(slot_right - Diam_frez + ofs, Yc + ofs + F.Zazor, slot_right + ofs, Yc - Diam_frez + ofs + F.Zazor)
+            s251 = ActiveLayer.CreateReliefEllipse(slot_right - Diam_frez + ofs, Yc + ofs + F.Zazor, slot_right + ofs, Yc - Diam_frez + ofs + F.Zazor)
             s = s251.Trim(s, False, False)
-            if (DnoVPaz == True or DelatProrezi == True) and SmeshenieNaDno > 0:
-                s251 = ActiveLayer.CreateEllipse(slot_left + Diam_frez - ofs, Yc + ofs + F.Zazor, slot_left - ofs, Yc - Diam_frez + ofs + F.Zazor)
+            if ((DnoVPaz == True or DelatProrezi == True) and SmeshenieNaDno > 0) or ActiveLayer.receiver_is_closed:
+                s251 = ActiveLayer.CreateReliefEllipse(slot_left + Diam_frez - ofs, Yc + ofs + F.Zazor, slot_left - ofs, Yc - Diam_frez + ofs + F.Zazor)
                 s = s251.Trim(s, False, False)
             Yc = Yc + выс_шип
+    ActiveLayer.capture_receiver=False
     i = Storona
     while i > 0:
         s.Rotate(-90)
@@ -570,10 +572,14 @@ def CommandButton2_Click():
         ActiveLayer.CreateRectangle(x1, y1, x2, y2)
         DnoM2 = DnoM2 + (float(F.shirina) * float(F.dlinna))
         if DelatProrezi == True:
+            ActiveLayer.closing_book_cover=True
             ВставитьШипСОднойСтороны(ShipShirina, float(F.dFreza), F.dMaterial, 0, float(SmeschKr), float(SmeschKr), True, count=int(F.KolPoShirine) if F.OptionButton2 else None)
             ВставитьШипСОднойСтороны(ShipDlina, float(F.dFreza), F.dMaterial, 1, -float((float(F.dlinna) + SmeschKr * 2) + DlinaOkr), float(SmeschKr), False, count=int(F.KolPoDlinne) if F.OptionButton2 else None)
             ВставитьШипСОднойСтороны(ShipDlina, float(F.dFreza), F.dMaterial, 3, float((float(F.dlinna) + SmeschKr * 2) + DlinaOkr), float(SmeschKr), False, count=int(F.KolPoDlinne) if F.OptionButton2 else None)
+            if getattr(F,'walls_in_grooves',False):
+                ActiveLayer.CloseBookWallSlots(F.WallBridge)
             РисуемПрорези(0)
+            ActiveLayer.closing_book_cover=False
         else:
             pass
             if DnoVPaz == True:

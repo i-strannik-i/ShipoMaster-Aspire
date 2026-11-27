@@ -3,6 +3,7 @@ from pathlib import Path
 import shutil
 import sys
 import zipfile
+import json
 import importlib.metadata
 
 ROOT=Path(__file__).resolve().parent
@@ -13,7 +14,7 @@ for label_file in ('ShipoMaster_Aspire.lua','ShipoMaster_Aspire.html','README_RU
         raise RuntimeError('Version label mismatch: '+label_file)
 folder=ROOT/'package'/NAME
 folder.mkdir(parents=True,exist_ok=True)
-for name in ('ShipoMaster_Aspire.lua','ShipoMaster_Aspire.html','preview.js','cage_ui.js','dialog_ui.js','README_RU.txt','VERIFICATION_RU.txt'):
+for name in ('ShipoMaster_Aspire.lua','ShipoMaster_Aspire.html','preview.js','led_calculator.js','cage_ui.js','dialog_ui.js','README_RU.txt','VERIFICATION_RU.txt'):
     shutil.copy2(ROOT/name,folder/name)
 shutil.copytree(ROOT/'assets',folder/'assets',dirs_exist_ok=True)
 if (ROOT/'development/roof_mounts.png').exists():
@@ -29,6 +30,15 @@ if (folder/'ShipoMasterEngine.exe').exists():
 sources=folder/'sources';sources.mkdir(exist_ok=True)
 for name in ('requirements.txt','gadget_updates.py','box_assembly.py','test_box_assembly.py','layout_info.py','test_layout_info.py','dialog_ui.js','test_gadget_updates.py','test_dialog_ui.js','cage_geometry.py','cage_export.py','cage_pdf.py','cage_drafting.py','test_drafting.py','cage_ui.js','test_cage.py','test_cage_ui.js','version.py','bump_version.py','geometry_worker.py','migrated_geometry.py','joint_locks.py','curved_roof.py','kerf_bending.py','cutter_checks.py','test_geometry.py','test_project_settings.py','test_cutter_checks.py','test_regressions.py','test_joint_locks.py','test_blind_kerf.py','test_engine_cli.py','test_curved_roof_fit.py','test_preview.js','render_roof_mounts.py','render_kerf_depth.py','preview.js','ShipoMaster_Aspire.html','verify_all_modes.py','package_gadget.py'):
     shutil.copy2(ROOT/name,sources/name)
+shutil.copy2(ROOT/'test_book_wall_grooves.py',sources/'test_book_wall_grooves.py')
+for name in ('test_dialog_layout.py','led_calculator.js','test_led_calculator.js','test_led_calculator.py','round_box.py','test_round_box.py','test_round_joint_locks.py','test_round_seam_relief.py'):shutil.copy2(ROOT/name,sources/name)
+shutil.copy2(ROOT/'audit_cutters.py',sources/'audit_cutters.py')
+for audit_file,label in [('all_cutters_audit.json','ALL_CUTTERS_AUDIT'),('round_cutters_audit.json','ROUND_CUTTERS_AUDIT')]:
+    audit_path=ROOT/'development'/audit_file
+    if audit_path.exists():
+        audit=json.loads(audit_path.read_text(encoding='utf-8'))
+        if audit.get('version')==VERSION and audit.get('counts',{}).get('FAILED')==0:
+            shutil.copy2(audit_path,folder/f'{label}_{VERSION}.json')
 (sources/'BUILD.txt').write_text('Python 3.11 x64\npip install shapely pyinstaller lupa ezdxf reportlab pypdf\npython -m unittest discover -s . -p test_*.py\npython -m PyInstaller --onefile --noconsole --name ShipoMasterEngine geometry_worker.py\nCopy dist/ShipoMasterEngine.exe to the gadget __runtime folder.\n',encoding='utf-8')
 licenses=folder/'LICENSES';licenses.mkdir(exist_ok=True)
 for package in ('shapely','numpy','pyinstaller','ezdxf','reportlab','pillow','fonttools','pyparsing','typing_extensions','charset_normalizer'):

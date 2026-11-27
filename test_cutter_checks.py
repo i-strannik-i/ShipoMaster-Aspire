@@ -1,9 +1,44 @@
 import unittest
-from shapely.geometry import Polygon, LineString
+from shapely.geometry import Polygon, LineString, Point, box
 from geometry_worker import build
-from cutter_checks import CutterFitError
+from cutter_checks import CutterFitError,check_profile_access
 
 class CutterChecksTests(unittest.TestCase):
+    def test_round_and_oval_hint_gives_working_per_side_allowance(self):
+        for mode in (9,10,11):
+            options=dict(mode=mode,shirina=200,dlinna=300,visota=50,dMaterial=3,dFreza=3,
+                         bottom_in_grooves=True,Zazor=0,roof_cut_type=0)
+            with self.assertRaises(CutterFitError) as caught:build(options)
+            message=str(caught.exception)
+            self.assertIn('3,00 мм',message)
+            self.assertIn('3,10 мм',message)
+            self.assertIn('не менее 0,05 мм',message)
+            self.assertNotIn('Из набора',message)
+            self.assertTrue(build(options|{'Zazor':.05})['ok'])
+
+    def test_all_tools_cut_divider_slots_and_expanded_wall_frames(self):
+        for diameter in (2,3,4,6):
+            for mode in (2,3):
+                with self.subTest(diameter=diameter,mode=mode):
+                    result=build(dict(mode=mode,dMaterial=max(3,diameter),dFreza=diameter,
+                                      shirina=200,dlinna=300,visota=140,walls_in_grooves=True,
+                                      KolPeregorodokPoDline=1,KolPeregorodokPoShirine=1,joint_locks=False))
+                    self.assertTrue(result['ok'])
+
+    def test_profile_reliefs_require_full_diameter_access_from_outside(self):
+        # A 3 mm tab in a straight edge, matching the reported Aspire case.
+        for diameter in (2,3,4,6):
+            blank=box(0,diameter,20*diameter,8*diameter).union(box(7*diameter,0,10*diameter,diameter))
+            radius=diameter/2;q=radius/2**.5
+            relief=radius+.05;good_q=relief/2**.5
+            bad=blank;good=blank
+            for x,sx in ((7*diameter,-1),(10*diameter,1)):
+                bad=bad.difference(Point(x+sx*q,diameter+q).buffer(radius,quad_segs=64))
+                good=good.difference(Point(x+sx*good_q,diameter-good_q).buffer(relief,quad_segs=64))
+            with self.assertRaisesRegex(CutterFitError,'внешнего контура'):
+                check_profile_access(bad,diameter)
+            check_profile_access(good,diameter)
+
     def rejection(self,options,expected):
         with self.assertRaises(CutterFitError) as caught:build(options)
         err=caught.exception
@@ -14,15 +49,15 @@ class CutterChecksTests(unittest.TestCase):
     def test_6mm_merges_5mm_flex_spacing_recommend_primary_4(self):
         message=self.rejection({'mode':6,'dFreza':6},[2,3,4])
         self.assertIn('5.00 мм',message)
-        self.assertIn('Рекомендуется 4 мм',message)
+        self.assertIn('Tool Database',message)
 
     def test_narrower_spacing_requires_smaller_tool(self):
         message=self.rejection({'mode':6,'dFreza':4,'ProrMezduParal':3.5},[2,3])
-        self.assertIn('Рекомендуется 3 мм',message)
+        self.assertIn('Tool Database',message)
 
     def test_no_candidate_preserves_zero_width_bridge(self):
         message=self.rejection({'mode':6,'dFreza':4,'ProrMezduParal':2},[])
-        self.assertIn('подходящей фрезы нет',message)
+        self.assertNotIn('Из набора',message)
 
     def test_closed_mortise_width_does_not_admit_6mm_tool(self):
         for mode in (2,3,7):

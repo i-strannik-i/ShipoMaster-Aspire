@@ -66,6 +66,9 @@ def leader_rows(column,x,extra=0):
  raise ValueError('Для выносок на сборочном чертеже недостаточно места. Уменьшите количество перегородок или фиксаторов.')
 
 def build_box_assembly(result):
+ if result['options']['mode'] in (9,10,11):
+  from round_box import round_assembly
+  return round_assembly(result)
  o=result['options'];mode=o['mode'];L=o['dlinna'];W=o['shirina'];H=o['visota'];t=o['dMaterial'];bt=o['DMaterialDna'];roof=result.get('roof');s=Sheet()
  count=len(result['parts'])-sum(p['role']=='roof_lock' for p in result['parts'])+(2 if roof and roof['lock_count'] else 0)
  extra=max(0,((count+1)//2-1)*6-48);page_height=297+extra

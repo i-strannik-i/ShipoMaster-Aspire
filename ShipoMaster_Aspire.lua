@@ -1,14 +1,15 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.5.9 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.1 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.5.9'
+local VERSION = '1.12.1'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local settings_saved = false
+local tool_picker_ready = false
 local number_defaults = {
-  shirina=100, dlinna=200, visota=100, dFreza=4, dMaterial=9,
-  DMaterialDna=9, Zazor=0.2, LockInterference=0.1, DlinaShipa=20, KolPoVisote=3,
+  shirina=100, dlinna=200, visota=100, dFreza=4, dMaterial=9, KerfToolDiameter=0,kerf_tool_type=0,
+  DMaterialDna=9, Zazor=0.2, WallBridge=8, LockInterference=0.1, DlinaShipa=20, KolPoVisote=3,
   KolPoShirine=3, KolPoDlinne=3, KolPeregorodokPoDline=0,
   KolPeregorodokPoShirine=0, TolshinaPeregorodok=9,
   VisotaPeregorodok=100, SmeshenieDno=8, SmeshenieKr=3,
@@ -53,11 +54,11 @@ local cage_defaults = {
   CagePdfWidth=210,
   CagePdfHeight=297,
 }
-local bool_defaults = {bottom_same=true, divider_same=true, height_same=true, centered=true, auto_joints=true, radius_auto=true,roof_same=true,roof_hinge=true,kerf_auto_remaining=true,bottom_in_grooves=false,joint_locks=true}
+local bool_defaults = {bottom_same=true, divider_same=true, height_same=true, centered=true, auto_joints=true, radius_auto=true,roof_same=true,roof_hinge=true,kerf_auto_remaining=true,bottom_in_grooves=false,walls_in_grooves=false,joint_locks=true,profile_db=false,kerf_db=false,kerf_same_tool=true}
 local modes = {
   'Простой', 'Простой с перегородками', 'С дном в пазы',
   'С дном в пазы с перегородками', 'Шип-паз под крышку',
-  'Книжка с прорезями', 'Прямоугольник с прорезями', 'Дно и крышка в пазы', 'Изогнутая крышка'
+  'Книжка с прорезями', 'Прямоугольник с прорезями', 'Дно и крышка в пазы', 'Изогнутая крышка', 'Круглая коробка', 'Овальная — эллипс', 'Овальная — прямые боковины'
 }
 local roof_mounts = {'С отступом в закрытые пазы торцов', 'Накладная с фиксаторами'}
 local joints = {'По длине паза', 'По количеству пазов'}
@@ -93,6 +94,37 @@ local function smart_joints(dialog,o)
   for _,axis in ipairs({{'visota','KolPoVisote'},{'dlinna','KolPoDlinne'},{'shirina','KolPoShirine'}}) do
     local span = number(axis[1])
     if not span then MessageBox('Задайте положительные размеры ящика.');return false end
+    if o.mode>=9 and o.mode<=11 and axis[1]=='shirina' then
+      local k=tonumber((tostring(o.BendFactor):gsub(',','.'))) or 0.5
+      local edge=0
+      if o.bottom_in_grooves then edge=(number('SmeshenieDno') or 0)+gap+cutter/2 end
+      if o.mode==9 then span=2*math.pi*(span/2-edge-t+k*t)
+      else
+        local length=number('dlinna')
+        if not length then MessageBox('Задайте положительную длину овала.');return false end
+        local a,b=span/2,length/2
+        if o.mode==10 then
+          local h=((a-b)/(a+b))^2
+          span=math.pi*(a+b)*(1+3*h/(10+math.sqrt(4-3*h)))
+        else span=2*math.abs(span-length)+math.pi*math.min(span,length) end
+        span=span-2*math.pi*(edge+(1-k)*t)
+      end
+      if tonumber(o.roof_cut_type)==2 then
+        local remaining=o.kerf_auto_remaining and .15*t or number('KerfRemaining')
+        if remaining and remaining<t then
+          local width=number('shirina');local length=o.mode==9 and width or number('dlinna')
+          local small,large=math.min(width,length)/2,math.max(width,length)/2
+          local head_depth=math.max(cutter+2*gap,t,cutter+.1)
+          local depth=math.max(3*t,3*cutter+2*gap,head_depth+cutter+.1)
+          local land=depth+math.max(2*t,2*cutter)
+          local radius=(o.mode==10 and large*large/small or small)-edge-(1-k)*t
+          if radius>0 then
+            local turn=o.mode==11 and 2*math.max(0,land-math.abs(width-length)/2)/radius or 2*land/radius
+            span=span+(1-k)*(t-remaining)*(2*math.pi-turn)
+          end
+        end
+      end
+    end
     if axis[1] == 'visota' then
       if o.mode == 0 or o.mode == 1 or (o.mode == 8 and not o.bottom_in_grooves) then span = span-bottom end
       if o.mode == 4 then span = span-2*bottom end
@@ -131,8 +163,34 @@ local function read_fields(dialog,force_auto)
   local thickness = project_thickness()
   if not thickness then return nil end
   local o = field_values(dialog)
+  for _,role in ipairs({'profile','kerf'}) do
+    if tool_picker_ready and o[role..'_db'] and not (role=='kerf' and o.kerf_same_tool) then
+      local tool=dialog:GetTool(role=='profile' and 'ProfileToolPicker' or 'KerfToolPicker')
+      if not tool then MessageBox('Выберите фрезу '..(role=='profile' and 'контуров' or 'пропилов')..' в Tool Database.');return nil end
+      local allowed=tool.ToolType==Tool.END_MILL or role=='kerf' and tool.ToolType==Tool.BALL_NOSE
+      if not allowed then MessageBox('Контуры: End Mill. Пропилы: End Mill или Ball Nose.');return nil end
+      local diameter=tool.ToolDia*(tool.InMM and 1 or 25.4)
+      if role=='profile' then o.dFreza=diameter;dialog:UpdateTextField('dFreza',tostring(diameter))
+      else
+        o.KerfToolDiameter=diameter;o.kerf_tool_type=tool.ToolType==Tool.BALL_NOSE and 1 or 0
+        dialog:UpdateTextField('KerfToolDiameter',tostring(diameter));dialog:UpdateTextField('kerf_tool_type',tostring(o.kerf_tool_type))
+      end
+    end
+  end
+  if o.kerf_same_tool then o.KerfToolDiameter=0;o.kerf_tool_type=0 end
   o.dMaterial = thickness
   dialog:UpdateTextField('dMaterial',tostring(thickness))
+  if o.mode>=9 and o.mode<=11 then
+    local function numeric(v) return tonumber((tostring(v):gsub(',','.'))) end
+    local stock=(o.bottom_in_grooves or o.bottom_same) and thickness or numeric(o.DMaterialDna)
+    local diameter,gap=numeric(o.dFreza),numeric(o.Zazor)
+    if stock and diameter and gap and diameter>0 then
+      local minimum=math.max(0,math.ceil((diameter+.1-stock)*50-1e-8)/100)
+      if minimum<=1 and gap>=0 and gap<minimum then
+        o.Zazor=minimum;dialog:UpdateTextField('Zazor',tostring(minimum))
+      end
+    end
+  end
   if o.mode==8 then
     if o.radius_auto then
       local width=tonumber((tostring(o.shirina):gsub(',','.')))
@@ -164,6 +222,20 @@ local function save_fields(o)
   reg:SetInt('count_mode',o.count_mode)
   reg:SetInt('roof_mount',o.roof_mount)
 end
+
+local function tool_selected(dialog,role)
+  local picker=role=='profile' and 'ProfileToolPicker' or 'KerfToolPicker'
+  local tool=dialog:GetTool(picker)
+  if not tool then return true end
+  dialog:UpdateCheckBox(role..'_db',true)
+  if role=='kerf' then dialog:UpdateCheckBox('kerf_same_tool',false) end
+  tool.ToolDBId:SaveDefaults('ShipoMasterAspire_1',role..'_tool_')
+  local o=read_fields(dialog)
+  if o then save_fields(o);settings_saved=true end
+  return true
+end
+function OnToolPicker_ProfileToolPicker(dialog) return tool_selected(dialog,'profile') end
+function OnToolPicker_KerfToolPicker(dialog) return tool_selected(dialog,'kerf') end
 
 local function calculate(o, export_dir, dialog)
   -- All numeric inputs are in a data file; none is interpolated into a command.
@@ -198,6 +270,11 @@ local function calculate(o, export_dir, dialog)
     return nil
   end
   if dialog then
+    if result.round_box and o.auto_joints then
+      o.KolPoShirine=result.round_box.tab_count
+      dialog:UpdateTextField('KolPoShirine',tostring(o.KolPoShirine))
+      dialog:UpdateLabelField('joint_summary',string.format('По окружности: %d шипов. Размещение пропилов согласовано с соединениями и обеими фрезами.',o.KolPoShirine))
+    end
     local d=tonumber((tostring(o.dFreza):gsub(',','.')))
     dialog:UpdateLabelField('tool_status',d==0 and 'Диаметр 0: геометрия без проверки доступности фрезой.' or string.format('Фреза %g мм: проверка ширины пазов и сохранения перемычек пройдена.',d))
   end
@@ -212,6 +289,8 @@ function OnLuaButton_CheckCutter(dialog)
 end
 
 local function choose_cutter(dialog,diameter)
+  dialog:UpdateCheckBox('profile_db',false)
+  dialog:UpdateLabelField('ProfileToolName','Ручной диаметр, End Mill')
   dialog:UpdateTextField('dFreza',tostring(diameter))
   OnLuaButton_CheckCutter(dialog)
   return true
@@ -395,10 +474,19 @@ function OnLuaButton_Create(dialog)
   remember_box_layout(result,o)
   local status=string.format('Готово: %d деталей. Раскладка %.1f × %.1f мм.',#result.parts,result.width,result.height)
   if resized then status=status..resized end
-  if result.joint_lock_count and result.joint_lock_count>0 then status=status..string.format(' Замки: %d; натяг %.2f мм.',result.joint_lock_count,tonumber((tostring(o.LockInterference):gsub(',','.'))) or 0.1) end
-  if result.roof and result.roof.kerf then
-    local c=result.roof.kerf
+  if result.joint_lock_count and result.joint_lock_count>0 then status=status..string.format(' Подминаемые выступы: %d; натяг %.2f мм.',result.joint_lock_count,tonumber((tostring(o.LockInterference):gsub(',','.'))) or 0.1) end
+  local bend=result.roof or result.round_box
+  if result.round_box and result.round_box.seam and result.round_box.seam.kind=='puzzle_joint_no_glue' then
+    local seam=result.round_box.seam
+    status=status..string.format(' Стык без клея: %d замков, глубина зацепления %.2f мм. Сборка со смещением по толщине, затем дно и крышка в закрытые пазы.',seam.count,seam.depth)
+  end
+  if bend and bend.kerf then
+    local c=bend.kerf
+    if c.seam_cut_count and c.seam_cut_count>0 then
+      status=status..string.format(' НЕСКВОЗНО с внутренней стороны: глубина %.3f мм, остаток %.3f мм; %d основных проходов, %d дополнительных у стыка; шаг %.3f мм.',c.depth,c.remaining,c.main_cut_count,c.seam_cut_count,c.pitch)
+    else
     status=status..string.format(' НЕСКВОЗНО с внутренней стороны: глубина %.3f мм, остаток %.3f мм; %d пропилов, шаг %.3f мм.',c.depth,c.remaining,c.count,c.pitch)
+    end
   end
   if result.info then status=status..' Номера деталей: слой INFO (не фрезеровать).' end
   if result.roof then status=status..string.format(' Крышка: %.1f × %.1f мм; подъём %.1f мм.',result.roof.panel_length,result.roof.developed_length,result.roof.rise) end
@@ -435,6 +523,9 @@ function OnLuaButton_SaveSettings(dialog)
   o.cage_pdf_only=dialog:GetCheckBox('cage_pdf_only')
   save_cage(o)
   Registry('ShipoMasterCage_1'):SetString('cage_export_dir',dialog:GetTextField('cage_export_dir'))
+  local led_reg=Registry('ShipoMasterLED_1')
+  for k,v in pairs({LedLength='1000',LedGap='0',LedOffset='0',LedThickness='',LedLine='0',LedWidth=''}) do led_reg:SetString(k,dialog:GetTextField(k) or v) end
+  led_reg:SetBool('LedMidline',dialog:GetCheckBox('LedMidline'))
   settings_saved=true
   return true
 end
@@ -489,6 +580,7 @@ function OnLuaButton_Export(dialog)
 end
 
 function main(path)
+  tool_picker_ready=false
   script_dir = path
   if GetAppVersion() < 12 then MessageBox('Для этой версии гаджета нужен Aspire 12 или новее.');return false end
   local thickness = project_thickness()
@@ -507,7 +599,16 @@ function main(path)
     dialog:AddTextField(k,tostring(value))
   end
   for k,v in pairs(bool_defaults) do dialog:AddCheckBox(k,reg:GetBool(k,v)) end
-  local m = math.max(0,math.min(8,reg:GetInt('mode',2)))
+  for _,role in ipairs({'profile','kerf'}) do
+    local picker=role=='profile' and 'ProfileToolPicker' or 'KerfToolPicker'
+    local label=role=='profile' and 'ProfileToolName' or 'KerfToolName'
+    dialog:AddLabelField(label,'Не выбран из Tool Database')
+    local id=reg:GetBool(role..'_db',false) and ToolDBId('ShipoMasterAspire_1',role..'_tool_') or ToolDBId()
+    dialog:AddToolPicker(picker,label,id)
+    dialog:AddToolPickerValidToolType(picker,Tool.END_MILL)
+    if role=='kerf' then dialog:AddToolPickerValidToolType(picker,Tool.BALL_NOSE) end
+  end
+  local m = math.max(0,math.min(#modes-1,reg:GetInt('mode',2)))
   dialog:AddDropDownList('mode',modes[m+1])
   for _,value in ipairs(modes) do dialog:AddDropDownListValue('mode',value) end
   local j = math.max(0,math.min(1,reg:GetInt('count_mode',0)))
@@ -521,6 +622,9 @@ function main(path)
   dialog:UpdateTextField('roof_cut_type',tostring(math.max(0,math.min(2,cut))))
   dialog:AddDropDownList('roof_mount',roof_mounts[rm+1])
   for _,value in ipairs(roof_mounts) do dialog:AddDropDownListValue('roof_mount',value) end
+  local led_reg=Registry('ShipoMasterLED_1')
+  for k,v in pairs({LedLength='1000',LedGap='0',LedOffset='0',LedThickness='',LedLine='0',LedWidth=''}) do dialog:AddTextField(k,led_reg:GetString(k,v)) end
+  dialog:AddCheckBox('LedMidline',led_reg:GetBool('LedMidline',true))
   local cage_reg=Registry('ShipoMasterCage_1')
   for k,v in pairs(cage_defaults) do dialog:AddTextField(k,(k=='CagePanelT' or k=='CageTrayT') and tostring(thickness) or cage_reg:GetString(k,tostring(v))) end
   dialog:AddCheckBox('cage_self_tap',cage_reg:GetBool('cage_self_tap',false))
@@ -534,9 +638,10 @@ function main(path)
   dialog:AddDirectoryPicker('ChooseExport','export_dir',true)
   dialog:AddLabelField('status','Задайте размеры и нажмите «Создать в Aspire». Все размеры — в мм.')
   dialog:AddLabelField('joint_summary','Автоматический подбор учитывает толщину материала, фрезу и габариты.')
-  dialog:AddLabelField('tool_status','Ваши фрезы: 2, 3, 4, 6 мм. Основная — 4 мм. Перед созданием выполняется проверка.')
+  dialog:AddLabelField('tool_status','')
   read_fields(dialog)
   settings_saved=false
+  tool_picker_ready=true
   local accepted=dialog:ShowDialog()
   -- A Cancel/title-X may discard HTML values: preserve an already saved snapshot.
   if accepted or not settings_saved then OnLuaButton_SaveSettings(dialog) end

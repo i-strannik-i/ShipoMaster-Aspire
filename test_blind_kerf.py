@@ -8,12 +8,41 @@ import json
 import shutil
 import subprocess
 from geometry_worker import build,normalize,write_dxf,machining_instructions
-from kerf_bending import plan_kerfs
+from kerf_bending import plan_kerfs,kerf_profile
 from cutter_checks import CutterFitError
 from verify_all_modes import verify
 
 
 class BlindKerfTests(unittest.TestCase):
+    def test_ball_nose_surface_width_uses_depth_not_full_diameter(self):
+        for diameter in (6,8,10):
+            profile=kerf_profile(diameter,2,1)
+            self.assertAlmostEqual(profile['effective_width'],2*(diameter*2-4)**.5)
+            self.assertEqual(profile['profile_widths'][0],[0,2])
+            self.assertEqual(kerf_profile(diameter,diameter,1)['effective_width'],diameter)
+        for diameter in (2,3,4,6):
+            self.assertEqual(kerf_profile(diameter,2,0)['effective_width'],diameter)
+
+    def test_actual_ball_tool_and_manual_skin_for_round_and_both_ovals(self):
+        for mode in (9,10,11):
+            result=build(dict(mode=mode,shirina=300,dlinna=400,visota=200,dMaterial=3,dFreza=3,
+                bottom_in_grooves=True,roof_cut_type=2,kerf_auto_remaining=False,KerfRemaining=1,
+                KerfToolDiameter=6,kerf_tool_type=1))
+            verify(result);plan=result['round_box']['kerf']
+            self.assertEqual(result['options']['dFreza'],3)
+            self.assertEqual(plan['depth'],2);self.assertEqual(plan['remaining'],1)
+            self.assertEqual(plan['cutter'],6);self.assertEqual(plan['tool_shape'],'ball_nose')
+            self.assertIsNone(plan['closure'])
+            self.assertAlmostEqual(plan['effective_width'],32**.5)
+
+    def test_oversize_kerf_tool_does_not_suggest_changing_outline_tool(self):
+        with self.assertRaises(CutterFitError) as caught:
+            build(dict(mode=9,shirina=300,dMaterial=3,dFreza=3,roof_cut_type=2,
+                kerf_auto_remaining=False,KerfRemaining=1,KerfToolDiameter=100,kerf_tool_type=1))
+        self.assertEqual(caught.exception.role,'kerf')
+        self.assertEqual(caught.exception.alternatives,[])
+        self.assertIn('Фреза пропилов',str(caught.exception))
+
     def test_depth_is_based_on_roof_stock_and_remaining_skin(self):
         for thickness,remaining in ((4,0.6),(9,1.35),(18,2.7)):
             result=build(dict(mode=8,roof_mount=2,roof_same=False,
@@ -109,6 +138,8 @@ class BlindKerfTests(unittest.TestCase):
     def test_live_preview_matches_engine_depth_pitch_and_development(self):
         inputs=[[r,pi,t,d,0.15*t,0.2,1,0.5]
                 for t,r,d in product((4,9,18),(50,85),(0.5,2,4))]
+        inputs += [[150,pi,3,d,1,.2,1,.5,1] for d in (6,8,10)]
+        inputs += [[150,pi,9,6,1,.2,1,.5,1]]
         script="""
           const fs=require('fs'),vm=require('vm');
           const c=vm.createContext({document:{readyState:'loading',addEventListener(){}},window:{setInterval(){}}});
@@ -120,7 +151,7 @@ class BlindKerfTests(unittest.TestCase):
                            text=True,capture_output=True,check=True)
         for args,preview in zip(inputs,json.loads(run.stdout)):
             actual=plan_kerfs(*args)
-            for name in ('depth','remaining','thickness','cutter','count','pitch','rib','developed_length'):
+            for name in ('depth','remaining','thickness','cutter','effective_width','count','pitch','rib','developed_length'):
                 self.assertAlmostEqual(preview[name],actual[name],places=8)
 
 

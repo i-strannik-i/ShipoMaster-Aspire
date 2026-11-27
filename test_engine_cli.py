@@ -13,6 +13,58 @@ ENGINE = Path(__file__).parent / 'bin' / 'ShipoMasterEngine.exe'
 
 @unittest.skipUnless(ENGINE.exists(), 'Build the engine EXE first')
 class EngineCliTests(unittest.TestCase):
+    def test_blind_300_by_200_wall_respects_remaining_and_seam(self):
+        with tempfile.TemporaryDirectory() as temp:
+            r=self.run_engine(Path(temp),'mode=9\nshirina=300\nvisota=200\ndMaterial=3\ndFreza=3\nbottom_in_grooves=true\nroof_cut_type=2\nkerf_auto_remaining=false\nKerfRemaining=1\nKerfToolDiameter=6\nkerf_tool_type=1\ncount_mode=1\nKolPoShirine=49\n')
+            self.assertTrue(r['ok'],r)
+            self.assertAlmostEqual(r['round_box']['developed_length'],878.1674039264,places=6)
+            self.assertEqual(r['round_box']['kerf']['length_reference'],'kerfed_skin_and_solid_seam')
+            verify(r)
+
+    def test_three_mm_round_box_closed_panel_slots(self):
+        with tempfile.TemporaryDirectory() as temp:
+            r=self.run_engine(Path(temp),'mode=9\nshirina=300\nvisota=100\ndMaterial=3\ndFreza=3\nbottom_in_grooves=true\ncount_mode=1\nKolPoShirine=49\n')
+            self.assertTrue(r['ok'],r)
+            verify(r)
+            self.assertEqual(r['version'],VERSION)
+            self.assertEqual([sum(bool(c.get('hole')) for c in p['contours']) for p in r['parts']],[0,49,49])
+            self.assertEqual(r['round_box']['seam']['kind'],'puzzle_joint_no_glue')
+            self.assertEqual(r['round_box']['seam']['count'],3)
+            self.assertAlmostEqual(r['round_box']['seam']['depth'],9.4)
+
+    def test_both_oval_shapes_in_built_engine(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for mode in (10,11):
+                for pattern in (0,1,2):
+                    folder=Path(temp)/f'{mode}_{pattern}';folder.mkdir()
+                    r=self.run_engine(folder,f'mode={mode}\nshirina=200\ndlinna=300\nvisota=120\nroof_cut_type={pattern}\nbottom_in_grooves=true\nexport_dir={folder}\n')
+                    self.assertTrue(r['ok'],r);verify(r)
+                    self.assertEqual(r['version'],VERSION)
+                    self.assertEqual(r['options']['dlinna'],300)
+                    self.assertEqual(r['round_box']['shape'],'ellipse' if mode==10 else 'stadium')
+                    self.assertEqual(r['round_box']['seam']['on_straight'],mode==11)
+                    self.assertEqual(r['round_box']['joint_type'],'wall_tabs_panel_mortises')
+                    for panel in r['parts'][1:]:
+                        self.assertEqual(sum(c.get('hole',False) for c in panel['contours']),r['round_box']['tab_count'])
+                    self.assertFalse(any(c.get('hole') for c in r['parts'][0]['contours']))
+                    self.assertEqual(len(list(folder.glob('*.dxf'))),3)
+
+    def test_round_box_patterns_and_assembly(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for pattern in (0,1,2):
+                folder=Path(temp)/str(pattern);folder.mkdir()
+                r=self.run_engine(folder,f'mode=9\nshirina=200\nvisota=120\nroof_cut_type={pattern}\nbottom_in_grooves=true\nexport_dir={folder}\n')
+                self.assertTrue(r['ok'],r);self.assertEqual(r['version'],VERSION)
+                verify(r);self.assertEqual(len(r['parts']),3)
+                self.assertEqual(r['round_box']['joint_type'],'wall_tabs_panel_mortises')
+                for panel in r['parts'][1:]:
+                    self.assertEqual(sum(c.get('hole',False) for c in panel['contours']),r['round_box']['tab_count'])
+                self.assertEqual(len(list(folder.glob('*.dxf'))),3)
+                if pattern==2:self.assertEqual(len(list(folder.glob('*KERF_DEPTH.txt'))),1)
+            folder=Path(temp)/'assembly';folder.mkdir()
+            r=self.run_engine(folder,'mode=9\ntask=box_assembly\n')
+            self.assertTrue(r['ok'],r);self.assertTrue(r['info']['assembly'])
+
     def run_engine(self, folder, text):
         request = folder / 'request.txt'
         output = folder / 'result.lua'

@@ -1,24 +1,31 @@
 /* ES5 / SVG preview for Aspire's embedded HTML dialog. Schematic assembly view. */
-function calculateBlindKerf(radius,angle,thickness,diameter,remaining,tolerance,minWeb,factor){
+function calculateBlindKerf(radius,angle,thickness,diameter,remaining,tolerance,minWeb,factor,toolShape){
   if(!(diameter>0))throw new Error('Укажите диаметр прямой пазовой фрезы больше нуля.');
   if(!(remaining>0&&remaining<thickness))throw new Error('Остаточный слой должен быть больше нуля и меньше толщины крыши.');
   if(!(tolerance>0&&minWeb>0))throw new Error('Допуск огранки и ребро должны быть положительными.');
-  var depth=thickness-remaining,neutral=radius+depth+factor*remaining;
-  var maxRotation=2*Math.atan(diameter/(2*(neutral-radius)));
+  var depth=thickness-remaining,neutral=radius+depth+factor*remaining,r=diameter/2;
+  var opening=toolShape&&depth<r?2*Math.sqrt(Math.max(0,2*r*depth-depth*depth)):diameter;
+  var maxRotation=toolShape?Math.PI:2*Math.atan(diameter/(2*(neutral-radius)));
   var facetRotation=2*Math.acos(Math.max(-1,Math.min(1,1-tolerance/neutral)));
   if(!(facetRotation>0))throw new Error('Слишком мал допуск огранки.');
   var count=Math.max(1,Math.ceil(angle/Math.min(maxRotation,facetRotation)));
   if(count>1000)throw new Error('Более 1000 пропилов: увеличьте допуск огранки.');
-  var developed=neutral*angle,pitch=developed/count,rib=pitch-diameter;
+  var developed=neutral*angle,pitch=developed/count,rib=pitch-opening;
   if(rib<minWeb-0.000001)throw new Error('Ребро '+rib.toFixed(3)+' мм меньше минимума '+minWeb+' мм. Уменьшите фрезу или увеличьте допуск огранки.');
-  return {depth:depth,remaining:remaining,thickness:thickness,cutter:diameter,count:count,pitch:pitch,rib:rib,developed_length:developed};
+  return {depth:depth,remaining:remaining,thickness:thickness,cutter:diameter,effective_width:opening,tool_shape:toolShape?'ball_nose':'end_mill',count:count,pitch:pitch,rib:rib,developed_length:developed};
 }
 function blindKerfDiagram(plan){
-  var depthHeight=120*plan.depth/plan.thickness,cutWidth=70*plan.cutter/plan.pitch;
+  var depthHeight=120*plan.depth/plan.thickness,cutWidth=70*(plan.effective_width||plan.cutter)/plan.pitch;
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="100%" role="img" aria-label="Сечение несквозных пропилов: глубина '+plan.depth.toFixed(3)+' мм, остаток '+plan.remaining.toFixed(3)+' мм">';
   svg+='<text x="20" y="25" font-family="Segoe UI,Arial" font-size="16" fill="#254a61">Внутренняя сторона — фрезеровать отсюда ↓</text>';
   svg+='<rect x="20" y="50" width="420" height="120" fill="#dbb775" stroke="#725630" stroke-width="2"/>';
-  for(var j=0;j<6;j++)svg+='<rect x="'+(20+(j+0.5)*70-cutWidth/2)+'" y="49" width="'+cutWidth+'" height="'+(depthHeight+1)+'" fill="#e2f0f7" stroke="#397a9b"/>';
+  for(var j=0;j<6;j++){
+    var cx=20+(j+0.5)*70,left=cx-cutWidth/2,right=cx+cutWidth/2,tip=50+depthHeight;
+    if(plan.tool_shape==='ball_nose'){
+      var rx=35*plan.cutter/plan.pitch,ry=60*plan.cutter/plan.thickness,side=plan.depth>=plan.cutter/2?tip-ry:50;
+      svg+='<path d="M'+left+' 49 L'+left+' '+side+' A'+rx+' '+ry+' 0 0 0 '+right+' '+side+' L'+right+' 49 Z" fill="#e2f0f7" stroke="#397a9b"/>';
+    }else svg+='<rect x="'+left+'" y="49" width="'+cutWidth+'" height="'+(depthHeight+1)+'" fill="#e2f0f7" stroke="#397a9b"/>';
+  }
   svg+='<line x1="465" x2="465" y1="50" y2="'+(50+depthHeight)+'" stroke="#397a9b" stroke-width="2"/>';
   svg+='<text x="480" y="95" font-family="Segoe UI,Arial" font-size="17" fill="#225d78">Глубина '+plan.depth.toFixed(3)+' мм</text>';
   svg+='<text x="480" y="155" font-family="Segoe UI,Arial" font-size="17" fill="#8b551e">Остаток '+plan.remaining.toFixed(3)+' мм</text>';
@@ -30,7 +37,7 @@ function selectedLabel(field){
 }
 function chooseCutPattern(pattern){
   var mode=selectedLabel(document.getElementById('mode'));
-  if(mode!=='Изогнутая крышка')return false;
+  if(mode!=='Изогнутая крышка'&&mode!=='Круглая коробка'&&mode!=='Овальная — эллипс'&&mode!=='Овальная — прямые боковины')return false;
   document.getElementById('roof_cut_type').value=String(pattern);
   document.getElementById('roof_hinge').checked=pattern===1;
   updateDimensions();
@@ -38,33 +45,72 @@ function chooseCutPattern(pattern){
 }
 function updateCutCards(mode,blind,hinge){
   var ids=['CutNone','CutThrough','CutBlind'];
-  var current=mode===8?(blind?2:hinge?1:0):(mode===5||mode===6?1:-1);
+  var current=(mode>=8&&mode<=11)?(blind?2:hinge?1:0):(mode===5||mode===6?1:-1);
   for(var i=0;i<ids.length;i++){
     var card=document.getElementById(ids[i]);
     if(!card)continue;
-    card.disabled=mode!==8;
+    card.disabled=(mode<8||mode>11);
     card.className='cut-card'+(i===current?' chosen':'');
     if(card.setAttribute)card.setAttribute('aria-pressed',i===current?'true':'false');
     document.getElementById('cutPicked'+i).textContent=i===current?'● Выбрано':'○ Выбрать';
   }
-  var message=mode===8?(current===2?'Выбраны несквозные пропилы. Ниже — глубина, остаток и схема сечения. Крепление выбирается отдельно на вкладке «Крышка».':current===1?'Выбраны сквозные шахматные прорези. Ниже — настройка перемычек и шага.':'Крыша без прорезей: используйте уже согнутую заготовку.'):
+  var message=(mode>=8&&mode<=11)?(current===2?'Выбраны несквозные пропилы. Ниже — глубина, остаток и схема сечения. Крепление выбирается отдельно на вкладке «Крышка».':current===1?'Выбраны сквозные шахматные прорези. Ниже — настройка перемычек и шага.':'Крыша без прорезей: используйте уже согнутую заготовку.'):
     mode===5||mode===6?'Для книжки и прямоугольника используется сквозной шахматный рисунок. Три варианта выбора доступны в режиме «Изогнутая крышка».':'Выберите «Изогнутая крышка» на вкладке «Параметры», чтобы выбирать все три рисунка.';
   document.getElementById('cutPatternSummary').textContent=message;
   document.getElementById('hingeCommonSettings').style.display=current===1?'block':'none';
   var legacyRows=['hingeAreaRow','hingeOffsetRow','hingeCenteredRow','hingeAllowanceRow'];
-  for(var row=0;row<legacyRows.length;row++)document.getElementById(legacyRows[row]).style.display=mode===8?'none':'';
+  for(var row=0;row<legacyRows.length;row++)document.getElementById(legacyRows[row]).style.display=(mode>=8&&mode<=11)?'none':'';
 }
 var previewState = '';
-function updateDimensions() {
-  var names = ['Простой','Простой с перегородками','С дном в пазы','С дном в пазы с перегородками','Шип-паз под крышку','Книжка с прорезями','Прямоугольник с прорезями','Дно и крышка в пазы','Изогнутая крышка'];
+var renderedModeLabel=null;
+function applyMinimumSlotAllowance(){
+  var mode=selectedLabel(document.getElementById('mode'));
+  if(mode!=='Круглая коробка'&&mode!=='Овальная — эллипс'&&mode!=='Овальная — прямые боковины')return;
+  function value(id){return parseFloat(document.getElementById(id).value.replace(',','.'));}
+  var field=document.getElementById('Zazor'),stock=(document.getElementById('bottom_in_grooves').checked||document.getElementById('bottom_same').checked)?value('dMaterial'):value('DMaterialDna');
+  var diameter=value('dFreza'),gap=value('Zazor'),minimum=Math.max(0,Math.ceil((diameter+.1-stock)*50-0.00000001)/100);
+  if(diameter>0&&minimum<=1&&gap>=0&&gap<minimum)field.value=minimum.toFixed(2);
+}
+function commitModeSelection(field){
+  // A committed mode choice changes the form immediately; typing never does.
+  if(field&&field.blur)field.blur();
+  applyMinimumSlotAllowance();updateDimensions(true);
+}
+function updateDimensions(force) {
+  if(force!==true&&typeof isNativeFieldEditing==='function'&&isNativeFieldEditing())return;
+  var names = ['Простой','Простой с перегородками','С дном в пазы','С дном в пазы с перегородками','Шип-паз под крышку','Книжка с прорезями','Прямоугольник с прорезями','Дно и крышка в пазы','Изогнутая крышка','Круглая коробка','Овальная — эллипс','Овальная — прямые боковины'];
   var select = document.getElementById('mode'), host = document.getElementById('assemblyPreview');
   if (!select || !host) return;
-  var mode = 0, i, values = {}, keys = ['dlinna','shirina','visota','dMaterial','DMaterialDna','SmeshenieDno','KolPeregorodokPoDline','KolPeregorodokPoShirine','VisotaPeregorodok','RazmerPror','ProrRasstOtKraya','ProrMezduParal','RoofRadius','RoofThickness','BendFactor','RoofInset','RoofOverhang','dFreza','KerfRemaining','KerfTolerance','KerfMinWeb'];
+  var mode = 0, i, values = {}, keys = ['dlinna','shirina','visota','dMaterial','DMaterialDna','SmeshenieDno','KolPeregorodokPoDline','KolPeregorodokPoShirine','VisotaPeregorodok','RazmerPror','ProrRasstOtKraya','ProrMezduParal','RoofRadius','RoofThickness','BendFactor','RoofInset','RoofOverhang','dFreza','KerfRemaining','KerfTolerance','KerfMinWeb','KerfToolDiameter','kerf_tool_type'];
   // Aspire may use numeric option values while Lua reads the visible label.
   var selected=select.options && select.selectedIndex>=0 ? select.options[select.selectedIndex].text : select.value;
+  renderedModeLabel=selected;
   for (i=0;i<names.length;i++) if (selected === names[i] || select.value === names[i]) mode=i;
   function read(id, fallback) { var field=document.getElementById(id), value=field?parseFloat(field.value.replace(',','.')):NaN;return isFinite(value)&&value>=0?value:fallback; }
   for(i=0;i<keys.length;i++) values[keys[i]]=read(keys[i],0);
+  values.KerfToolDiameter=document.getElementById('kerf_same_tool').checked?values.dFreza:read('KerfToolDiameter',0)||values.dFreza;
+  values.kerf_tool_type=document.getElementById('kerf_same_tool').checked?0:read('kerf_tool_type',0);
+  document.getElementById('dFreza').readOnly=document.getElementById('profile_db').checked;
+  document.getElementById('KerfToolDiameter').readOnly=document.getElementById('kerf_db').checked||document.getElementById('kerf_same_tool').checked;
+  if(document.getElementById('kerf_same_tool').checked)document.getElementById('KerfToolDiameter').value=String(values.dFreza);
+  var fitHint=document.getElementById('cutterFitHint');
+  if(fitHint){
+    if(mode>=9){
+      var fitGap=read('Zazor',0),fitStock=(document.getElementById('bottom_in_grooves').checked||document.getElementById('bottom_same').checked)?values.dMaterial:values.DMaterialDna,slot=fitStock+2*fitGap,required=values.dFreza+0.1;
+      var minimum=Math.max(0,Math.ceil((required-fitStock)*50-0.00000001)/100),tooNarrow=slot<required-0.000001;
+      function mm(n){return n.toFixed(2).replace('.',',');}
+      fitHint.textContent='Паз '+mm(slot)+' мм; фреза '+mm(values.dFreza)+' мм. Для прохода нужен паз не уже '+mm(required)+' мм. '+(minimum>1?'Нужна прибавка '+mm(minimum)+' мм, больше допустимого 1 мм. Выберите меньшую фрезу в Tool Database.':tooNarrow?'Минимальная прибавка с каждой стороны '+mm(minimum)+' мм; меньшее значение будет исправлено после завершения ввода.':'Минимальная прибавка с каждой стороны '+mm(minimum)+' мм. По ширине паза запас есть. Посадку проверьте на пробнике.');
+      fitHint.style.color=tooNarrow?'#a34d13':'#65798d';
+    }else{fitHint.textContent='Прибавка увеличивает ширину паза с каждой стороны. Проверка прохода выполняется перед созданием.';fitHint.style.color='#65798d';}
+  }
+  document.getElementById('widthLabel').textContent=mode===9?'Наружный диаметр, мм':'Ширина, мм';
+  document.getElementById('lengthRow').style.display=mode===9?'none':'';
+  document.getElementById('bottomGrooveLabel').textContent=mode>=9?'Закрытые пазы в дне и крышке':'Дно в пазы';
+  document.getElementById('bottomOffsetLabel').textContent=mode>=9?'Наружная перемычка у пазов, мм':'Отступ дна от нижнего края, мм';
+  document.getElementById('roundSeamNote').style.display=mode>=9?'':'none';
+  document.getElementById('pressFitLocks').style.display='';
+  document.getElementById('lockUsageNote').textContent=mode>=9?(document.getElementById('bottom_in_grooves').checked?'Для шипов стенки в закрытых пазах дна и крышки: два подминаемых выступа в каждом пазе. Натяг задаётся с каждого торца. Снимите галочку для пазов без выступов. Подберите натяг на пробной паре. Замки стыка стенки — отдельное соединение.':'Для краевых соединений: по два подминаемых выступа в открытых пазах стенки, для шипов дна и крышки. Натяг с каждого торца. Подберите на пробной паре. Замки стыка стенки — отдельное соединение.'):'Для прямых шиповых соединений. Разгрузки увеличены под фрезу. Подберите натяг на пробной паре. Крепление изогнутой крыши задаётся отдельно.';
+  if(mode>=9){roundBoxPreview(values,host,mode);return;}
   var same=document.getElementById('bottom_same'), centered=document.getElementById('centered');
   var ra=document.getElementById('radius_auto'),rs=document.getElementById('roof_same'),rh=document.getElementById('roof_hinge');
   document.getElementById('radiusRow').style.display=mode===8?'':'none';
@@ -80,6 +126,9 @@ function updateDimensions() {
   var blind=cutType===2;
   if(mode===8&&rh)rh.checked=cutType===1;
   var bottomGroove=document.getElementById('bottom_in_grooves');
+  var wallGroove=document.getElementById('walls_in_grooves');
+  var wallRows=['wallGrooveRow','wallBridgeRow','wallGrooveNote'];
+  for(var wi=0;wi<wallRows.length;wi++){var wr=document.getElementById(wallRows[wi]);if(wr)wr.style.display=wi===0||wallGroove&&wallGroove.checked?'':'none';}
   document.getElementById('bottomGrooveRow').style.display=mode===8?'':'none';
   document.getElementById('bottomOffsetRow').style.display=(mode===2||mode===3||mode===7||(mode===8&&bottomGroove&&bottomGroove.checked))?'':'none';
   document.getElementById('kerfSettings').style.display=mode===8&&blind?'block':'none';
@@ -101,7 +150,7 @@ function updateDimensions() {
   var alpha=Math.asin(W/(2*R)),drop=Math.sqrt(Math.max(0,R*R-W*W/4)),rise=R-drop,S=2*alpha*(R+K*rt);
   var kerf=null;
   if(mode===8&&blind){
-    try{kerf=calculateBlindKerf(R,2*alpha,rt,values.dFreza,values.KerfRemaining,values.KerfTolerance,values.KerfMinWeb,K);S=kerf.developed_length;
+    try{kerf=calculateBlindKerf(R,2*alpha,rt,values.KerfToolDiameter,values.KerfRemaining,values.KerfTolerance,values.KerfMinWeb,K,values.kerf_tool_type);S=kerf.developed_length;
       document.getElementById('kerfSummary').textContent='ГЛУБИНА: '+kerf.depth.toFixed(3)+' мм от внутренней поверхности.\nОСТАВИТЬ: '+kerf.remaining.toFixed(3)+' мм снаружи.\nФреза Ø'+kerf.cutter+' мм; '+kerf.count+' пропилов; шаг '+kerf.pitch.toFixed(3)+' мм; ребро '+kerf.rib.toFixed(3)+' мм.';
       document.getElementById('kerfDiagram').innerHTML=blindKerfDiagram(kerf);
     }catch(error){document.getElementById('kerfSummary').textContent='Расчёт невозможен: '+error.message;document.getElementById('kerfDiagram').innerHTML='';}
@@ -229,7 +278,7 @@ function bindAssemblyPreview(){
   var fields=document.querySelectorAll('input,select'),i;
   for(i=0;i<fields.length;i++){
     if(fields[i].addEventListener){
-      fields[i].addEventListener('change',updateDimensions,false);
+      fields[i].addEventListener('change',fields[i].id==='mode'?function(){commitModeSelection(this);}:updateDimensions,false);
       fields[i].addEventListener('input',updateDimensions,false);
     }else if(fields[i].attachEvent){
       fields[i].attachEvent('onchange',updateDimensions);
@@ -242,4 +291,64 @@ if(document.readyState==='loading'){
   if(document.addEventListener)document.addEventListener('DOMContentLoaded',bindAssemblyPreview,false);
   else window.attachEvent('onload',bindAssemblyPreview);
 }else bindAssemblyPreview();
-window.setInterval(updateDimensions,350);
+function pollAssemblyPreview(){
+  var field=document.getElementById('mode');
+  // Aspire's native dropdown can consume DOM change events. Detect ONLY a
+  // committed mode value, even while that dropdown retains keyboard focus.
+  if(field&&selectedLabel(field)!==renderedModeLabel){updateDimensions(true);return;}
+  if(typeof isNativeFieldEditing==='function'&&isNativeFieldEditing())return;
+  updateDimensions();
+}
+window.setInterval(pollAssemblyPreview,350);
+
+function roundBoxPreview(v,host,mode){
+  var oval=mode!==9,L=oval?(v.dlinna||300):(v.shirina||200),name=mode===10?'Овальная — эллипс':mode===11?'Овальная — прямые боковины':'Круглая коробка';
+  var D=v.shirina||200,H=v.visota||100,t=v.dMaterial||9,bt=document.getElementById('bottom_same').checked?t:(v.DMaterialDna||t);
+  var pattern=parseInt(document.getElementById('roof_cut_type').value,10);if(!(pattern>=0&&pattern<=2))pattern=1;
+  var grooves=document.getElementById('bottom_in_grooves').checked;
+  document.getElementById('bottomGrooveRow').style.display='';document.getElementById('bottomOffsetRow').style.display=grooves?'':'none';
+  document.getElementById('wallGrooveRow').style.display='none';document.getElementById('wallBridgeRow').style.display='none';document.getElementById('wallGrooveNote').style.display='none';
+  document.getElementById('heightLabel').textContent=oval?'Высота овальной коробки, мм':'Высота круглой коробки, мм';
+  document.getElementById('radiusRow').style.display='none';document.getElementById('radiusAutoRow').style.display='none';
+  document.getElementById('roof_hinge').checked=pattern===1;updateCutCards(mode,pattern===2,pattern===1);
+  document.getElementById('cutPatternSummary').textContent='Прорези изогнутой стенки. Без прорезей — для заранее согнутой заготовки. Механический стык: расширенные головки удерживают края от расхождения без клея. Корни замков остаются цельными. За выступающими головками добавляются несквозные пропилы с сохранением цельного корня. Ответная сторона остаётся усиленной. После замыкания стыка установите дно и крышку в закрытые пазы.';
+  document.getElementById('kerfSettings').style.display=pattern===2?'block':'none';
+  var fitGap=parseFloat((document.getElementById('Zazor').value||'0').replace(',','.'));
+  var bridge=grooves?v.SmeshenieDno:0,edgeInset=grooves?bridge+v.dFreza/2+fitGap:0;
+  var K=isFinite(v.BendFactor)?v.BendFactor:0.5,C=2*Math.PI*(D/2-edgeInset-t+K*t),msg='';
+  var a=D/2,b=L/2,small=Math.min(a,b),large=Math.max(a,b),h=Math.pow((a-b)/(a+b),2),outerP=mode===10?Math.PI*(a+b)*(1+3*h/(10+Math.sqrt(4-3*h))):mode===11?2*Math.abs(D-L)+Math.PI*Math.min(D,L):Math.PI*D;
+  var minR=(mode===10?small*small/large:small)-edgeInset-t;if(oval)C=outerP-2*Math.PI*(edgeInset+(1-K)*t);
+  if(pattern===2){try{var remaining=document.getElementById('kerf_auto_remaining').checked?t*0.15:v.KerfRemaining;
+    if(document.getElementById('kerf_auto_remaining').checked)document.getElementById('KerfRemaining').value=remaining.toFixed(4);
+    var plan=calculateBlindKerf(minR,2*Math.PI,t,v.KerfToolDiameter,remaining,v.KerfTolerance,v.KerfMinWeb,K,v.kerf_tool_type);
+    var headDepth=Math.max(v.dFreza+2*fitGap,t,v.dFreza+0.1),seamDepth=Math.max(3*t,3*v.dFreza+2*fitGap,headDepth+v.dFreza+0.1),land=seamDepth+Math.max(2*t,2*v.dFreza);
+    var delta=(1-K)*(t-remaining),seamR=(mode===10?large*large/small:small)-edgeInset-(1-K)*t;
+    var landTurn=mode===11?2*Math.max(0,land-Math.abs(D-L)/2)/seamR:2*land/seamR;
+    C+=delta*(2*Math.PI-landTurn);
+    var countField=document.getElementById('count_mode'),manualCount=selectedLabel(countField)==='По количеству пазов'||countField.value==='1';
+    var jointCount=manualCount?parseInt(document.getElementById('KolPoShirine').value,10):Math.max(3,Math.round(C/(2*(parseFloat(document.getElementById('DlinaShipa').value)||20))));
+    if(!(jointCount>=3&&jointCount<=100))throw new Error('Задайте от 3 до 100 шипов.');
+    if(!manualCount||document.getElementById('auto_joints').checked){
+      var bestCount=null,bestDistance=Infinity,rootKeep=(v.dFreza/2+.05)*(1-1/Math.sqrt(2));
+      for(var candidate=3;candidate<=100;candidate++){
+        var pCandidate=C/candidate,mCandidate=Math.max(1,Math.ceil(pCandidate/plan.pitch));
+        if(pCandidate/2>=Math.max(2*v.dFreza+2*fitGap,plan.cutter+2*rootKeep+.1)-0.000001&&pCandidate/mCandidate>=plan.effective_width+v.KerfMinWeb-0.000001&&candidate*mCandidate<=1000&&Math.abs(candidate-jointCount)<bestDistance){bestCount=candidate;bestDistance=Math.abs(candidate-jointCount);}
+      }
+      if(bestCount!==null)jointCount=bestCount;
+    }
+    var jointPitch=C/jointCount,subdivisions=Math.max(1,Math.ceil(jointPitch/plan.pitch)),rootIntrusion=(v.dFreza/2+.05)*(1-1/Math.sqrt(2));
+    if(jointPitch/2<plan.cutter+2*rootIntrusion+.1-0.000001)throw new Error('Фреза пропилов не проходит между шипами и разгрузками. Уменьшите количество шипов или фрезу пропилов.');
+    subdivisions=1;plan.pitch=jointPitch;plan.rib=plan.pitch-plan.effective_width;
+    if(plan.rib<v.KerfMinWeb-0.000001)throw new Error('Согласованный с шипами шаг не оставляет минимальное ребро. Измените количество шипов или фрезу пропилов.');
+    plan.count=0;var phase=grooves?0:jointPitch/2;
+    for(var j=0;j<jointCount*subdivisions;j++){var position=(j*plan.pitch+phase)%C;if(position>=land+plan.cutter/2+.05&&position<=C-land-plan.cutter/2-.05)plan.count++;}
+
+    document.getElementById('kerfSummary').textContent='СТЕНКА: '+(plan.tool_shape==='ball_nose'?'Ball Nose':'End Mill')+' Ø'+plan.cutter+' мм; ширина у поверхности '+plan.effective_width.toFixed(3)+' мм. Глубина '+plan.depth.toFixed(3)+' мм; остаток '+plan.remaining.toFixed(3)+' мм. '+jointCount+' шипов; '+plan.count+' основных рядов; шаг '+plan.pitch.toFixed(3)+' мм. Основные пропилы — по центрам промежутков между шипами. Под шипами промежуточных укороченных пропилов нет. У края с выступающими головками добавляются продольные проходы с защитой корней. Ответная сторона остаётся цельной. Длина — по оставленному слою, с отдельным учётом цельных участков возле замка.';
+    document.getElementById('kerfDiagram').innerHTML=blindKerfDiagram(plan);
+  }catch(e){msg=' Расчёт невозможен: '+e.message;document.getElementById('kerfSummary').textContent=msg;document.getElementById('kerfDiagram').innerHTML='';}}
+  var summary=name+(oval?': ширина '+D+' мм, длина '+L+ ' мм':': наружный диаметр '+D+' мм')+', высота '+H+' мм. Развёртка стенки ≈ '+C.toFixed(2)+' × '+H+' мм (без выступа шипов стыка). Две плоские панели толщиной '+bt+' мм. '+(grooves?'Закрытые пазы в дне и крышке; шипы на стенке. Наружная перемычка не менее '+bridge+' мм.':'Дно и крышка в краевые вырезы.')+' Стык — пазловые замки без клея.'+(mode===11&&D!==L?' Шов на прямой стороне.':'')+msg;
+  document.getElementById('roofSummary').textContent=summary;document.getElementById('previewCaption').textContent=summary;
+  var topShape=mode===11?'<path d="M110 35 L240 35 A45 25 0 0 1 240 85 L110 85 A45 25 0 0 1 110 35" fill="#f4dfad" stroke="#456f83"/>':'<ellipse cx="175" cy="60" rx="110" ry="30" fill="#f4dfad" stroke="#456f83"/>';
+  var sizeLabel=oval?D+' × '+L+' × '+H:'Ø '+D+' × '+H;
+  host.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="100%" role="img" aria-label="'+name+'"><path d="M65 60 L65 190 A110 30 0 0 0 285 190 L285 60" fill="#c4dce8" stroke="#456f83"/>'+topShape+'<path d="M65 190 A110 30 0 0 0 285 190" fill="none" stroke="#456f83"/><path d="M100 82 L100 205 M140 89 L140 216 M180 90 L180 220 M220 87 L220 216 M260 79 L260 207" stroke="'+(pattern===0?'none':'#5a8f9e')+'" stroke-dasharray="'+(pattern===1?'12 6':'')+'"/><text x="175" y="238" text-anchor="middle" font-family="Arial" font-size="13">'+sizeLabel+' мм</text></svg>';
+}

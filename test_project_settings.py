@@ -4,6 +4,46 @@ from lupa import LuaRuntime
 from geometry_worker import build, lua
 
 class ProjectSettingsTests(unittest.TestCase):
+    def test_round_allowance_minimum_tracks_tool_and_preserves_larger_value(self):
+        for mode in ('Круглая коробка','Овальная — эллипс','Овальная — прямые боковины'):
+            l=self.runtime(3);l.globals().main('unused')
+            l.globals().lists.mode=mode
+            l.execute("fields.dFreza='3';fields.Zazor='0';checks.bottom_in_grooves=true")
+            l.globals().OnLuaButton_SuggestJoints(l.globals().dialog)
+            self.assertAlmostEqual(float(l.globals().fields.Zazor),.05)
+            l.globals().fields.Zazor='.2'
+            l.globals().OnLuaButton_SuggestJoints(l.globals().dialog)
+            self.assertAlmostEqual(float(l.globals().fields.Zazor),.2)
+            l.globals().fields.dFreza='4'
+            l.globals().OnLuaButton_SuggestJoints(l.globals().dialog)
+            self.assertAlmostEqual(float(l.globals().fields.Zazor),.55)
+
+    def test_native_database_keeps_profile_and_ball_kerf_tools_separate(self):
+        l=self.runtime(3);l.globals().main('unused')
+        l.execute('''
+          tools={ProfileToolPicker={ToolType=0,ToolDia=3,InMM=true,ToolDBId={SaveDefaults=function() end}},
+            KerfToolPicker={ToolType=1,ToolDia=6,InMM=true,ToolDBId={SaveDefaults=function() end}}}
+          fields.KerfRemaining='1';checks.kerf_auto_remaining=false
+        ''')
+        self.assertTrue(l.globals().OnToolPicker_ProfileToolPicker(l.globals().dialog))
+        self.assertTrue(l.globals().OnToolPicker_KerfToolPicker(l.globals().dialog))
+        self.assertEqual(float(l.globals().fields.dFreza),3)
+        self.assertEqual(float(l.globals().fields.KerfToolDiameter),6)
+        self.assertEqual(float(l.globals().fields.kerf_tool_type),1)
+        self.assertEqual(float(l.globals().fields.KerfRemaining),1)
+        self.assertFalse(l.globals().checks.kerf_same_tool)
+        self.assertFalse(l.globals().checks.kerf_auto_remaining)
+        l.execute('tools.KerfToolPicker.ToolDia=.25;tools.KerfToolPicker.InMM=false')
+        l.globals().OnToolPicker_KerfToolPicker(l.globals().dialog)
+        self.assertAlmostEqual(float(l.globals().fields.KerfToolDiameter),6.35)
+
+    def test_native_database_cancel_keeps_manual_parameters(self):
+        l=self.runtime(3);l.globals().main('unused')
+        before=l.globals().fields.dFreza
+        self.assertTrue(l.globals().OnToolPicker_ProfileToolPicker(l.globals().dialog))
+        self.assertEqual(l.globals().fields.dFreza,before)
+        self.assertFalse(l.globals().checks.profile_db)
+
     def resize_runtime(self,width,height,in_mm=True,fail=False):
         l=self.runtime(thickness=6 if in_mm else .25,in_mm=in_mm)
         l.globals().main('unused')
@@ -78,6 +118,8 @@ class ProjectSettingsTests(unittest.TestCase):
           SetId=function(self,id) self.value=id.value end,
           AsString=function(self) return self.value end} end
         function GetAppVersion() return 12.504 end
+        Tool={END_MILL=0,BALL_NOSE=1}
+        function ToolDBId() return {} end
         function MessageBox(s) last_message=s end
         function Registry() return {
           GetString=function(self,k,d) if k=='dMaterial' then return '99' else return d end end,
@@ -89,12 +131,16 @@ class ProjectSettingsTests(unittest.TestCase):
           GetTextField=function(self,k) return fields[k] end,
           UpdateTextField=function(self,k,v) fields[k]=v end,
           AddCheckBox=function(self,k,v) checks[k]=v end,
+          UpdateCheckBox=function(self,k,v) checks[k]=v end,
           GetCheckBox=function(self,k) return checks[k] end,
           AddDropDownList=function(self,k,v) lists[k]=v end,
           AddDropDownListValue=function() end,
           GetDropDownListValue=function(self,k) return lists[k] end,
           UpdateDropDownListValue=function(self,k,v) lists[k]=v end,
           AddDirectoryPicker=function() end,
+          AddToolPicker=function() end,
+          AddToolPickerValidToolType=function() end,
+          GetTool=function(self,k) return tools and tools[k] end,
           AddLabelField=function(self,k,v) labels[k]=v end,
           UpdateLabelField=function(self,k,v) labels[k]=v end,
           ShowDialog=function(self) dialog=self;return true end} end
@@ -187,7 +233,7 @@ class ProjectSettingsTests(unittest.TestCase):
         return list(l.globals().native_layers.values()),l.globals().selected
 
     def test_native_layers_route_all_box_modes_by_machining_side(self):
-        for mode in range(9):
+        for mode in range(12):
             with self.subTest(mode=mode):
                 result=build(dict(mode=mode,dMaterial=6,dFreza=4))
                 actual,selected=self.capture_layers(result)
@@ -200,6 +246,38 @@ class ProjectSettingsTests(unittest.TestCase):
                 self.assertEqual(actual,expected)
                 self.assertEqual(selected,len(expected))
                 self.assertIn('OUT',actual)
+
+    def test_round_mode_suggests_joints_by_circumference(self):
+        l=self.runtime(9);l.globals().main('unused')
+        l.globals().lists.mode='Круглая коробка'
+        self.assertTrue(l.globals().OnLuaButton_SuggestJoints(l.globals().dialog))
+        fields=l.globals().fields
+        self.assertGreaterEqual(int(fields.KolPoShirine),3)
+        r=build(dict(mode=9,count_mode=1,dMaterial=9,dFreza=4,KolPoShirine=int(fields.KolPoShirine)))
+        self.assertEqual(len(r['parts']),3)
+
+    def test_oval_modes_suggest_joints_from_both_dimensions(self):
+        for name,mode in [('Овальная — эллипс',10),('Овальная — прямые боковины',11)]:
+            l=self.runtime(9);l.globals().main('unused')
+            l.globals().lists.mode=name;l.globals().fields.shirina='200';l.globals().fields.dlinna='300'
+            self.assertTrue(l.globals().OnLuaButton_SuggestJoints(l.globals().dialog))
+            n=int(l.globals().fields.KolPoShirine)
+            r=build(dict(mode=mode,shirina=200,dlinna=300,count_mode=1,KolPoShirine=n))
+            self.assertEqual(len(r['parts']),3)
+
+    def test_new_modes_restore_without_clamping_to_old_mode(self):
+        for mode,name in [(9,'Круглая коробка'),(10,'Овальная — эллипс'),(11,'Овальная — прямые боковины')]:
+            l=self.runtime(9);l.globals().saved_mode=mode
+            l.execute('''
+              previous_registry=Registry
+              function Registry(name)
+                local r=previous_registry(name)
+                r.GetInt=function(self,key,default) if key=='mode' then return saved_mode end;return default end
+                return r
+              end
+            ''')
+            l.globals().main('unused')
+            self.assertEqual(l.globals().lists.mode,name)
 
     def test_native_layers_keep_depth_drilling_and_other_thickness_separate(self):
         points=[[0,0],[10,0],[10,10],[0,0]]

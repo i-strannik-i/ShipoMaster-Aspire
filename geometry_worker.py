@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.5.9.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.1.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -16,7 +16,7 @@ from shapely.geometry import Point, Polygon, LineString, box
 import migrated_geometry as geom
 from curved_roof import add_curved_roof
 from joint_locks import locked_cut
-from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_cuts
+from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_cuts,check_profile_access,relieve_external_corners
 
 from version import VERSION
 DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
@@ -31,7 +31,8 @@ DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     radius_auto=True, roof_same=True, roof_hinge=True,
     roof_mount=0, RoofInset=8, RoofOverhang=8,
     KerfRemaining=1, kerf_auto_remaining=True, KerfTolerance=0.2, KerfMinWeb=1,
-    bottom_in_grooves=False, roof_cut_type=-1, joint_locks=True, LockInterference=0.1)
+    bottom_in_grooves=False, walls_in_grooves=False, WallBridge=8, roof_cut_type=-1, joint_locks=True, LockInterference=0.1,
+    KerfToolDiameter=0,kerf_tool_type=0)
 
 def polygons(g):
     if g.geom_type == 'Polygon':
@@ -71,14 +72,26 @@ class Shape:
                   (self.BottomY+self.geometry.bounds[3])/2)
         self.geometry = affinity.rotate(self.geometry, degrees, origin=center)
         self.strokes = [affinity.rotate(g, degrees, origin=center) for g in self.strokes]
+        if hasattr(self,'joint_cuts'):
+            self.joint_cuts=[affinity.rotate(g,degrees,origin=center) for g in self.joint_cuts]
+        if hasattr(self,'receiver_cuts'):
+            self.receiver_cuts=[affinity.rotate(g,degrees,origin=center) for g in self.receiver_cuts]
 
     def _combine(self, target, union=False):
         if not union and self.kind=='rectangle':
             issue=rectangular_cut_issue(self.geometry,target.geometry,self.layer.cutter)
             if issue:self.layer.cut_issues.append(issue)
+            if self.layer.receiver_is_closed and getattr(self.layer,'capture_receiver',False):
+                a,b,c,d=self.geometry.bounds
+                if min(c-a,d-b)<self.layer.cutter+.1-1e-6:
+                    self.layer.cut_issues.append(f'Ширина внутреннего паза {min(c-a,d-b):.2f} мм: для фрезы {self.layer.cutter:g} мм нужен паз не уже {self.layer.cutter+.1:.2f} мм. Уменьшите фрезу или увеличьте толщину материала/зазор.')
         if self.geometry.geom_type == 'LineString':
             target.strokes.extend(lines(self.geometry.intersection(target.geometry)))
         else:
+            if not union and getattr(self.layer,'capture_cuts',False):
+                target.joint_cuts=getattr(target,'joint_cuts',[])+[self.geometry]
+                if getattr(self.layer,'capture_receiver',False):
+                    target.receiver_cuts=getattr(target,'receiver_cuts',[])+[self.geometry]
             target.geometry = make_valid(target.geometry.union(self.geometry) if union
                                          else target.geometry.difference(self.geometry))
         self.layer.shapes.remove(self)
@@ -92,14 +105,33 @@ class Shape:
 
 class Layer:
     def __init__(self): self.shapes, self.selected = [], None;self.cutter=0;self.cut_issues=[]
+    @property
+    def receiver_is_closed(self):
+        return getattr(self,'capture_cuts',False) and (geom.mode!=5 or getattr(self,'closing_book_cover',False))
     def CreateRectangle(self,x1,y1,x2,y2):
         shape=Shape(self,box(min(x1,x2),min(y1,y2),max(x1,x2),max(y1,y2)));shape.kind='rectangle';return shape
+    def CloseBookWallSlots(self,bridge):
+        # Keep the original mating coordinates; extend only the flexible cover.
+        # Replaying full cutters preserves reliefs beyond the old open edges.
+        s=self.selected
+        cuts=getattr(s,'joint_cuts',[])
+        x0,y0,x1,y1=s.geometry.bounds
+        from shapely.ops import unary_union
+        extent=unary_union(cuts).bounds if cuts else (x0,y0,x1,y1)
+        s.geometry=box(min(x0,extent[0])-bridge,min(y0,extent[1])-bridge,
+                       max(x1,extent[2])+bridge,max(y1,extent[3])+bridge)
+        s.geometry=make_valid(s.geometry.difference(unary_union(cuts)))
+        # The bend starts at the SAME X; flexible cuts must span the widened cover.
+        geom.F.ProrRasstOtKraya += x0-s.LeftX
     def CreateLockedJoint(self,x0,y0,x1,y1,gap,interference,closed):
         target=self.selected
+        final_closed=closed or (self.receiver_is_closed and getattr(self,'capture_receiver',False))
+        if final_closed and x1-x0<self.cutter+.1-1e-6:
+            raise CutterFitError([f'Ширина внутреннего паза {x1-x0:.2f} мм: для фрезы {self.cutter:g} мм нужен паз не уже {self.cutter+.1:.2f} мм. Уменьшите фрезу или увеличьте толщину материала/зазор.'])
         if closed:
             issue=rectangular_cut_issue(box(x0,y0,x1,y1),target.geometry,self.cutter)
             if issue:raise CutterFitError([issue])
-        cut=locked_cut(x0,y0,x1,y1,self.cutter,gap,interference,closed=closed)
+        cut=locked_cut(x0,y0,x1,y1,self.cutter,gap,interference,closed=final_closed)
         if closed and not target.geometry.buffer(1e-6).covers(cut):
             raise CutterFitError(['Разгрузки замков выходят за край детали или соседнего выреза. Увеличьте отступ/размеры детали или выберите меньшую фрезу.'])
         self.lock_count=getattr(self,'lock_count',0)+2
@@ -115,6 +147,11 @@ class Layer:
     def CreateEllipse2(self,x,y,r,ry=None,*_):
         ry=r if ry is None else ry
         return self.CreateEllipse(x-r,y-ry,x+r,y+ry)
+    def CreateReliefEllipse(self,x1,y1,x2,y2):
+        # Reliefs require room for cutter-centre motion, not a polygonal
+        # circle exactly equal to the swept tool diameter.
+        pad=.05 if self.cutter>0 else 0
+        return self.CreateEllipse(min(x1,x2)-pad,min(y1,y2)-pad,max(x1,x2)+pad,max(y1,y2)+pad)
     def CreateLineSegment(self,x1,y1,x2,y2):
         return Shape(self,LineString([(x1,y1),(x2,y2)]))
 
@@ -138,12 +175,14 @@ def normalize(options):
     if opts['radius_auto']:opts['RoofRadius']=opts['shirina']/2
     if opts['height_same']:opts['VisotaPeregorodok']=opts['visota']
     if opts['centered']:opts['ProrRasstOtKraya']=(opts['dlinna']-opts['RazmerPror'])/2
-    for key in ['mode','count_mode','roof_mount','roof_cut_type','KolPoVisote','KolPoShirine','KolPoDlinne',
+    for key in ['mode','count_mode','roof_mount','roof_cut_type','kerf_tool_type','KolPoVisote','KolPoShirine','KolPoDlinne',
                 'KolPeregorodokPoDline','KolPeregorodokPoShirine','ProrKolPoShirine']:
         if opts[key]!=int(opts[key]):raise ValueError('Здесь требуется целое число: '+key)
         opts[key]=int(opts[key])
-    if opts['mode'] not in range(9):raise ValueError('Неизвестный вид ящика.')
+    if opts['mode'] not in range(12):raise ValueError('Неизвестный вид ящика.')
     if opts['count_mode'] not in (0,1):raise ValueError('Неизвестный режим пазов.')
+    if opts['kerf_tool_type'] not in (0,1) or not 0<=opts['KerfToolDiameter']<=100:
+        raise ValueError('Проверьте тип и диаметр фрезы для пропилов.')
     for key in ['shirina','dlinna','visota','dMaterial','DMaterialDna','DlinaShipa',
                 'TolshinaPeregorodok','VisotaPeregorodok','ProrMezduParal','ProrMezduLin','RazmerPror']:
         if not 0 < opts[key] <= 10000:raise ValueError('Положительный размер до 10000 мм: '+key)
@@ -166,6 +205,8 @@ def normalize(options):
             if opts[count]*opts['TolshinaPeregorodok'] >= opts[dim]-2*opts['dMaterial']:
                 raise ValueError('Перегородки не помещаются внутри ящика.')
         if opts['VisotaPeregorodok']>opts['visota']:raise ValueError('Перегородки выше стенок ящика.')
+    if opts['walls_in_grooves'] and not max(2,opts['dFreza'])<=opts['WallBridge']<=100:
+        raise ValueError('Перемычка стенок: от диаметра фрезы (минимум 2) до 100 мм.')
     if opts['mode'] in (5,6):
         if opts['SmeshenieKr']<0:raise ValueError('Припуск крышки не может быть отрицательным.')
         if opts['mode']==6 and not 0<=opts['ProrRasstOtKraya']<=opts['dlinna']-opts['RazmerPror']:
@@ -204,7 +245,11 @@ def normalize(options):
 
 def _build(options):
     opts=normalize(options)
+    if opts['mode'] in (9,10,11):
+        from round_box import build_round_box
+        return build_round_box(opts)
     layer=Layer()
+    layer.capture_cuts=opts['walls_in_grooves']
     layer.cutter=opts['dFreza']
     selection=Selection(layer)
     geom.F=SimpleNamespace(**opts,OptionButton1=opts['count_mode']==0,OptionButton2=opts['count_mode']==1)
@@ -219,6 +264,14 @@ def _build(options):
     geom.ActiveDocument=SimpleNamespace(Selection=selection,SelectionRange=selection)
     geom.Application=SimpleNamespace(Documents=SimpleNamespace(Count=1))
     geom.CommandButton2_Click()
+    if layer.capture_cuts and opts['mode']==5:
+        # The extended cover must not overlap adjacent parts in the cut layout.
+        cursor=0
+        for s in layer.shapes:
+            dx=cursor-s.LeftX;dy=-s.BottomY
+            s.geometry=affinity.translate(s.geometry,dx,dy)
+            s.strokes=[affinity.translate(g,dx,dy) for g in s.strokes]
+            cursor=s.geometry.bounds[2]+10
     roof_info=add_curved_roof(layer,opts,Shape) if opts['mode']==8 else None
     if layer.cut_issues:raise CutterFitError(layer.cut_issues)
     if opts['mode']==7:
@@ -235,11 +288,38 @@ def _build(options):
                                         yfact=1 if index in (0,4) else -1,origin=center)
                 s.geometry=make_valid(s.geometry.difference(reflected))
             if opts['joint_locks']:s.lock_count=getattr(s,'lock_count',0)+2*len(holes)
+    if layer.capture_cuts and opts['mode'] not in (5,6):
+        from shapely.ops import unary_union
+        for s in layer.shapes:
+            receivers=getattr(s,'receiver_cuts',[])
+            if not receivers:continue
+            cuts=getattr(s,'joint_cuts',[])+[Polygon(r) for p in polygons(s.geometry) for r in p.interiors]
+            additions=[]
+            for cut in receivers:
+                if s.geometry.exterior.distance(cut)<opts['WallBridge']-1e-5:
+                    x0,y0,x1,y1=cut.bounds;b=opts['WallBridge']
+                    additions.append(box(x0-b,y0-b,x1+b,y1+b))
+            if additions:
+                extended=s.geometry.union(unary_union(additions))
+                if opts['dFreza']:
+                    radius=opts['dFreza']/2+.05
+                    extended=extended.buffer(radius,quad_segs=64).buffer(-radius,quad_segs=64)
+                # Replay mating cuts after filleting the expanded outer frame.
+                # Their position and the holding bridge remain unchanged.
+                s.geometry=make_valid(relieve_external_corners(extended.difference(unary_union(cuts)),opts['dFreza']))
+        cursor=0
+        for s in layer.shapes:
+            dx=cursor-s.LeftX;dy=-s.BottomY
+            s.geometry=affinity.translate(s.geometry,dx,dy)
+            s.strokes=[affinity.translate(g,dx,dy) for g in s.strokes]
+            cursor=s.geometry.bounds[2]+10
     parts=[]
     for index,s in enumerate(layer.shapes):
         # Remove sub-micron tangencies before rounding contours for Aspire.
         # Otherwise adjoining round-tool envelopes can serialize as a crossing.
         s.geometry=set_precision(s.geometry,0.00001)
+        for poly in polygons(s.geometry):
+            if poly.area>=1e-5:check_profile_access(poly,opts['dFreza'],f'Деталь {index+1}')
         role='arch_end' if s.Name=='ARCH_END' else 'roof_lock' if s.Name=='ROOF_LOCK' else 'lid' if s.Name=='ROOF' else 'bottom' if s.Name=='DNO' or opts['mode']==6 else 'divider' if s.Name=='Peregorodka' else 'wall'
         thickness=opts['RoofThickness'] if s.Name=='ROOF' else opts['DMaterialDna'] if role=='bottom' else opts['TolshinaPeregorodok'] if role=='divider' else opts['dMaterial']
         contours=[]
@@ -285,6 +365,8 @@ def build(options):
     opts=normalize(options)
     try:return _build(opts)
     except CutterFitError as error:
+        if error.role=='kerf' and opts['KerfToolDiameter']:
+            raise CutterFitError([f"Фреза пропилов Ø{opts['KerfToolDiameter']:g} мм.",*error.issues],role='kerf') from error
         diameter=opts['dFreza'];alternatives=[]
         for tool in TOOLS:
             if tool==diameter:continue
@@ -312,23 +394,27 @@ def write_dxf(path,parts):
     Path(path).write_text(''.join(f'{code}\n{value}\n' for code,value in pairs),encoding='ascii')
 
 def machining_instructions(result):
-    kerf=(result.get('roof') or {}).get('kerf')
+    kerf=(result.get('roof') or result.get('round_box') or {}).get('kerf')
     if not kerf:return ''
-    return (f'ШипоМастер Aspire {VERSION}: НЕСКВОЗНЫЕ ПРОПИЛЫ КРЫШИ\n'
+    subject='СТЕНКИ' if result.get('round_box') else 'КРЫШИ'
+    return (f'ШипоМастер Aspire {VERSION}: НЕСКВОЗНЫЕ ПРОПИЛЫ {subject}\n'
         f'Обрабатывать ВНУТРЕННЮЮ сторону будущего изгиба.\n'
-        f'Фактическая толщина крыши: {kerf["thickness"]:.4f} мм.\n'
+        f'Фактическая толщина детали: {kerf["thickness"]:.4f} мм.\n'
         f'Глубина от обрабатываемой поверхности: {kerf["depth"]:.4f} мм.\n'
         f'Оставить непрорезанный НАРУЖНЫЙ слой: {kerf["remaining"]:.4f} мм.\n'
-        f'Прямая пазовая фреза с плоским торцом: диаметр {kerf["cutter"]:g} мм.\n'
+        f'{"Шаровая фреза Ball Nose" if kerf.get("tool_shape")=="ball_nose" else "Прямая пазовая фреза с плоским торцом"}: диаметр {kerf["cutter"]:g} мм.\n'
+        f'Ширина пропила у поверхности: {kerf.get("effective_width",kerf["cutter"]):.4f} мм.\n'
         f'Количество: {kerf["count"]}; шаг центров: {kerf["pitch"]:.4f} мм; ребро: {kerf["rib"]:.4f} мм.\n'
-        f'Слой: {kerf["layer"]}\n'
+        +(f'Основных проходов: {kerf["main_cut_count"]}; дополнительных у стыка: {kerf["seam_cut_count"]}. Корни замков и торцевые полосы сохранены.\n' if 'seam_cut_count' in kerf else '')
+        +f'Слой: {kerf["layer"]}\n'
         f'Траектория ПО ЦЕНТРАЛЬНЫМ ЛИНИЯМ. Start depth = 0; cut depth = {kerf["depth"]:.4f} мм.\n'
         'DXF хранит 2D-векторы и имя слоя; глубина не назначается автоматически.\n'
         'Не объединять этот слой со сквозными прорезями HINGE_CUTS.\n'
         'Внешний контур и соединительные пазы обрабатываются отдельно на полную толщину.\n'
         'Наружная сторона остаётся целой. Фанера: сохранить наружный слой шпона;\n'
         'автооценка 15% толщины — исходная настройка, а не расчёт прочности.\n'
-        'Перед основной деталью проверить изгиб и остаточный слой на пробнике из того же листа.\n')
+        'Перед основной деталью проверить изгиб и остаточный слой на пробнике из того же листа.\n'
+        +('Для Ball Nose профиль канавки учтён. Упругая деформация округлого корня и коэффициент изгиба требуют проверки на материале.\n' if kerf.get('tool_shape')=='ball_nose' else ''))
 
 
 def main():

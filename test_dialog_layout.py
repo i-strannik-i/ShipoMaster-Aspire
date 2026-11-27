@@ -1,0 +1,59 @@
+"""Browser regression for Aspire's stale clientHeight and a focused input."""
+import html,json,re,subprocess,tempfile,unittest
+from pathlib import Path
+from geometry_worker import DEFAULTS
+
+ROOT=Path(__file__).resolve().parent
+EDGE=Path(r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
+
+@unittest.skipUnless(EDGE.exists(),'Microsoft Edge is needed for layout rendering')
+class DialogLayoutTests(unittest.TestCase):
+    def test_pages_fill_resized_window_with_stale_viewport_and_focused_input(self):
+        source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8')
+        source=source.replace('<head>','<head><base href="'+ROOT.as_uri()+'/">',1)
+        config=DEFAULTS|dict(mode=11,shirina=200,dlinna=400,visota=40,dMaterial=3,DMaterialDna=3,
+            dFreza=3,Zazor=.05,SmeshenieDno=5,bottom_in_grooves=True,roof_cut_type=2,
+            LedLength=1000,LedGap=0,LedOffset=0,LedThickness=6,LedWidth=13,LedLine=3,LedMidline=True)
+        fixture='''<script>
+var fixture=%s;
+var names=['Простой','Простой с перегородками','С дном в пазы','С дном в пазы с перегородками','Шип-паз под крышку','Книжка с прорезями','Прямоугольник с прорезями','Дно и крышка в пазы','Изогнутая крышка','Круглая коробка','Овальная — эллипс','Овальная — прямые боковины'];
+var lists={mode:names,count_mode:['По длине паза','По количеству пазов'],roof_mount:['С отступом в закрытые пазы торцов','Накладная с фиксаторами']};
+for(var k in lists){var sel=document.getElementById(k);for(var i=0;i<lists[k].length;i++){var opt=document.createElement('option');opt.text=lists[k][i];opt.value=String(i);sel.add(opt);}}
+for(var key in fixture){var el=document.getElementById(key);if(el){if(typeof fixture[key]==='boolean')el.checked=fixture[key];else el.value=fixture[key];}}
+document.getElementById('SaveSettings').click=function(){};
+Object.defineProperty(document.documentElement,'clientHeight',{get:function(){return 790;}});
+document.addEventListener('DOMContentLoaded',function(){
+ updateDimensions();var buttons=document.getElementsByTagName('button');
+ for(var i=0;i<buttons.length;i++)if(buttons[i].textContent==='Калькулятор ленты')tab('led',buttons[i]);
+ var input=document.getElementById('LedLength');input.focus();
+ window.dispatchEvent(new Event('resize'));
+ var page=document.getElementById('led'),dock=document.getElementById('bottomDock');
+ var result={pageBottom:page.getBoundingClientRect().bottom,dockTop:dock.getBoundingClientRect().top,
+   pageHeight:page.clientHeight,scrollHeight:page.scrollHeight,viewport:window.innerHeight,
+   reportedHeight:document.documentElement.clientHeight,focused:document.activeElement===input,value:input.value,
+   result:document.getElementById('ledResult').textContent};
+ var report=document.createElement('pre');report.id='layoutMetrics';report.style.display='none';report.textContent=JSON.stringify(result);document.body.appendChild(report);
+},false);
+</script>'''%json.dumps(config,ensure_ascii=False)
+        out=ROOT/'output/Dialog_Layout_1.12.1';out.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);file=folder/'layout.html';file.write_text(source.replace('</body>',fixture+'</body>'),encoding='utf-8')
+            for width,height in ((900,790),(900,1650),(1300,900)):
+                with self.subTest(width=width,height=height):
+                    result=subprocess.run([str(EDGE),'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
+                        '--user-data-dir='+str(folder/f'profile_{height}'),'--window-size='+str(width)+','+str(height),
+                        '--virtual-time-budget=1200','--screenshot='+str(out/f'layout_{width}_{height}.png'),'--dump-dom',file.as_uri()],
+                        capture_output=True,encoding='utf-8',check=True,timeout=40)
+                    match=re.search(r'<pre id="layoutMetrics"[^>]*>(.*?)</pre>',result.stdout,re.S)
+                    self.assertIsNotNone(match,result.stderr[-1000:])
+                    m=json.loads(html.unescape(match[1]))
+                    self.assertAlmostEqual(m['dockTop']-m['pageBottom'],10,delta=1)
+                    self.assertEqual(m['reportedHeight'],790)
+                    self.assertTrue(m['focused']);self.assertEqual(m['value'],'1000')
+                    self.assertIn('425,268',m['result'])
+                    if height==1650:
+                        self.assertGreater(m['pageHeight'],1100)
+                        self.assertLessEqual(m['scrollHeight'],m['pageHeight'])
+                    print(f'Layout {width}x{height}: page {m["pageHeight"]}px, footer gap {m["dockTop"]-m["pageBottom"]}px; focus retained',flush=True)
+
+if __name__=='__main__':unittest.main()
