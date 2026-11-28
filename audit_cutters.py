@@ -79,9 +79,10 @@ def audit(options):
                 seam=m['seam'];margin=max(o['dMaterial'],o['dFreza'],o['KerfMinWeb'])
                 seam_guards=[]
                 if o['bottom_in_grooves']:
-                    seam_guards.extend((box(-100,-100,C+100,end),box(-100,o['visota']-end,C+100,o['visota']+100)))
+                    for a,b in bands:
+                        seam_guards.extend((box(a-root,0,b+root,end),box(a-root,o['visota']-end,b+root,o['visota'])))
                 seam_guards.extend((box(-100,-100,k.get('seam_root_width',seam['land']-seam['depth']),o['visota']+100),
-                                    box(C-seam['land'],-100,C+100,o['visota']+100)))
+                                    box(C-k.get('seam_receiver_width',seam['land']),-100,C+100,o['visota']+100)))
                 seam_guard=unary_union(seam_guards)
                 for c in part['contours']:
                     if not c.get('seam_relief'):continue
