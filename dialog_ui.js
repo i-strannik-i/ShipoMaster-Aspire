@@ -9,12 +9,30 @@ var updatePollTimer=null;
 var settingsSaveTimer=null;
 var settingsDirty=false;
 var armedMouseAction=null;
+var gadgetNoticeSeen='0',gadgetNoticeFocus=null;
+function isGadgetNoticeOpen(){var box=document.getElementById('gadgetNotice');return !!box&&box.style.display!=='none';}
+function syncGadgetNotice(){
+  var sequence=document.getElementById('dialog_notice_sequence'),source=document.getElementById('dialog_notice'),box=document.getElementById('gadgetNotice');
+  if(!sequence||!source||!box||!sequence.value||sequence.value==='0'||sequence.value===gadgetNoticeSeen)return;
+  gadgetNoticeSeen=sequence.value;gadgetNoticeFocus=document.activeElement;
+  document.getElementById('gadgetNoticeText').textContent=source.textContent;
+  box.style.display='block';armedMouseAction=null;
+  var ticket=document.getElementById('MouseActionTicket');if(ticket)ticket.value='';
+  var ok=document.getElementById('GadgetNoticeOK');if(ok&&ok.focus)ok.focus();
+}
+function closeGadgetNotice(){
+  var box=document.getElementById('gadgetNotice');if(box)box.style.display='none';
+  if(gadgetNoticeFocus&&gadgetNoticeFocus.focus)gadgetNoticeFocus.focus();
+  gadgetNoticeFocus=null;if(settingsDirty)queueSettingsSave();return false;
+}
 function armMouseAction(event,action){
+  syncGadgetNotice();if(isGadgetNoticeOpen())return;
   event=event||window.event;
   var left=event&&(event.which?event.which===1:event.button===0||event.button===1);
   armedMouseAction=left?action:null;
 }
 function runMouseAction(event,action){
+  syncGadgetNotice();if(isGadgetNoticeOpen()){armedMouseAction=null;return false;}
   if(armedMouseAction!==action)return false;
   armedMouseAction=null;
   document.getElementById('MouseActionTicket').value=action;
@@ -22,6 +40,15 @@ function runMouseAction(event,action){
 }
 function blockDialogEnter(event){
   event=event||window.event;if(!event)return;
+  syncGadgetNotice();
+  if(isGadgetNoticeOpen()){
+    if(event.key==='Tab'||event.keyCode===9||event.key==='Enter'||event.keyCode===13||event.key==='Escape'||event.keyCode===27){
+      if(event.preventDefault)event.preventDefault();event.returnValue=false;event.cancelBubble=true;
+      if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+      var ok=document.getElementById('GadgetNoticeOK');if(ok&&ok.focus)ok.focus();return false;
+    }
+    return;
+  }
   if(event.type==='keydown'){
     armedMouseAction=null;
     var ticket=document.getElementById('MouseActionTicket');if(ticket)ticket.value='';
@@ -43,6 +70,7 @@ function isNativeFieldEditing(){
   return tag==='select'||tag==='textarea'||tag==='input'&&(type==='text'||type==='number'||type==='search');
 }
 function queueSettingsSave(event){
+  if(isGadgetNoticeOpen()||event&&event.target&&/^(GadgetNotice|dialog_notice)/.test(event.target.id||''))return;
   if(event&&(event.type==='input'||event.type==='change')&&event.target&&!/^(Led|Cage|cage_|update_|MouseAction)/.test(event.target.id||'')){
     var hint=document.getElementById('kerf_tool_hint');if(hint)hint.textContent='Параметры изменены. Нажмите «Проверить и подобрать фрезы».';
   }
@@ -62,7 +90,7 @@ function queueSettingsSave(event){
   settingsSaveTimer=window.setTimeout(function(){
     settingsSaveTimer=null;
     // Native Lua callbacks steal focus from both text fields and SELECT popups.
-    if(isNativeFieldEditing())return;
+    if(!updateCallbackSafe())return;
     settingsDirty=false;var button=document.getElementById('SaveSettings');if(button)button.click();
   },400);
 }
@@ -80,7 +108,7 @@ function resizeDialogLayout(force){
     if(pages[i].style.height!=='auto')pages[i].style.height='auto';
   }
 }
-function updateCallbackSafe(){return !isNativeFieldEditing()&&(!document.hasFocus||document.hasFocus());}
+function updateCallbackSafe(){return !isGadgetNoticeOpen()&&!isNativeFieldEditing()&&(!document.hasFocus||document.hasFocus());}
 function pollUpdateProgress(){
   updatePollTimer=null;
   var state=document.getElementById('update_check_state'),button=document.getElementById('PollUpdateCheck');
@@ -137,3 +165,4 @@ if(document.addEventListener){
 }
 window.onresize=function(){resizeDialogLayout(true);};
 window.setInterval(function(){if(isNativeFieldEditing())return;resizeDialogLayout();refreshUpdateButton();syncJointInputs();},500);
+window.setInterval(syncGadgetNotice,100);

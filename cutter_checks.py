@@ -37,7 +37,7 @@ class CutterFitError(ValueError):
         self.issues=list(dict.fromkeys(issues));self.diameter=diameter
         self.alternatives=[] if alternatives is None else alternatives
         self.kerf_suggestions=[] if kerf_suggestions is None else kerf_suggestions
-        message='\n'.join(self.issues[:4])
+        message='\n'.join(self.issues[:8])
         if diameter is not None:
             message=f'Фреза {diameter:g} мм не подходит при текущих параметрах.\n'+message
             if self.alternatives:

@@ -158,8 +158,12 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
         tongue=head_shape.union(stem).union(root).buffer(radius,quad_segs=64).buffer(-radius,quad_segs=64)
         tongue=tongue.intersection(box(-depth-1,low-1,0,high+1))
         seated=affinity.translate(tongue,length,0)
-        outside=box(length,y-head-4*radius,length+depth+4*radius,y+head+4*radius)
-        cavity=seated.buffer(gap,quad_segs=64).union(outside)
+        # Offset the actual receiving edge, not the artificial attachment
+        # edge of a tongue clipped at x=0. Offsetting each clipped root first
+        # left cusps between neighbouring reliefs, especially at large gaps.
+        # A common outside half-plane gives one straight face at length-gap.
+        outside=box(length,-head-4*radius,length+depth+4*radius,high+head+4*radius)
+        cavity=seated.union(outside).buffer(gap,quad_segs=64)
         # The swept cutter disc is the actual removable area, not an ideal
         # sharp-cornered pocket. Reject a joint the selected cutter cannot fit.
         cavity=cavity.buffer(-radius,quad_segs=64).buffer(radius,quad_segs=64)
@@ -169,7 +173,7 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
         tongues.append(tongue);receivers.append(cavity)
     land=dimensions['land']
     return wall,dict(kind='puzzle_joint_no_glue',count=count,depth=depth,neck=neck,head=head,
-                     centres=centres,land=land,assembly='through_thickness_then_end_panels')
+                     centres=centres,land=land,receiver_setback=gap,assembly='through_thickness_then_end_panels')
 
 
 def build_round_box(o,*,planning_only=False):

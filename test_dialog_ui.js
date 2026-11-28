@@ -112,3 +112,22 @@ autoContext.checkVersionOnAbout();assert.equal(autoStarts,1);
 autoNodes.CheckUpdate.click();autoResult={available:false,message:'Нет Интернета. Повторите проверку.'};advanceAuto(1000);assert.equal(autoNodes.startupUpdateNotice.style.display,'none');
 assert.equal(autoContext.settingsDirty,false);assert.ok(html.includes('id="startupUpdateNotice"'));assert.ok(html.includes('id="PollUpdateCheck"'));
 console.log('Delayed async update: no startup wait, one worker, focus-safe polling, global offer, offline retry; no autosave loop.');
+
+// Errors stay in the gadget DOM; neither background callbacks nor repeated
+// keyboard/mouse activation can start creation while the notice is open.
+let noticeFocus=0,noticeRuns=0;
+Object.assign(autoNodes,{gadgetNotice:{style:{display:'none'}},dialog_notice:{textContent:'Ошибка\nстрока 2'},
+  dialog_notice_sequence:{value:'1'},gadgetNoticeText:{},GadgetNoticeOK:{focus(){noticeFocus++}},
+  MouseActionTicket:{value:'Create'},MouseRun:{click(){noticeRuns++}}});
+autoContext.syncGadgetNotice();assert.equal(autoNodes.gadgetNotice.style.display,'block');
+assert.equal(autoNodes.gadgetNoticeText.textContent,'Ошибка\nстрока 2');assert.equal(autoNodes.MouseActionTicket.value,'');
+assert.equal(autoContext.updateCallbackSafe(),false);
+autoContext.armMouseAction({which:1},'Create');autoContext.runMouseAction({},'Create');assert.equal(noticeRuns,0);
+for(const key of ['Enter','Tab','Escape']){let prevented=false;autoContext.blockDialogEnter({key,type:'keydown',preventDefault(){prevented=true},stopImmediatePropagation(){}});assert.ok(prevented);}
+autoContext.closeGadgetNotice();assert.equal(autoNodes.gadgetNotice.style.display,'none');
+autoContext.syncGadgetNotice();assert.equal(autoNodes.gadgetNotice.style.display,'none');
+autoNodes.dialog_notice_sequence.value='2';autoContext.syncGadgetNotice();assert.equal(autoNodes.gadgetNotice.style.display,'block');
+assert.ok(noticeFocus>=5);
+assert.ok(html.indexOf('id="CheckKerfTool"')>html.indexOf('id="parameters"'));
+assert.ok(html.indexOf('id="CheckKerfTool"')<html.indexOf('id="led"'));
+console.log('Owned in-gadget notice: foreground overlay, repeated messages, Enter/Tab/Escape, creation and background callback guards passed. Check button is on Parameters.');

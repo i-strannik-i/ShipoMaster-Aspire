@@ -133,6 +133,43 @@ class EngineCliTests(unittest.TestCase):
             self.assertTrue(result['ok'],result.get('error'))
             verify(result)
 
+    def test_database_scope_and_full_names_in_built_engine(self):
+        import test_tool_inventory
+        from test_kerf_recommendations import sample
+        fixture=test_tool_inventory.ToolInventoryTests();fixture.setUp()
+        try:
+            options=sample()|fixture.options()
+            text='\n'.join(f'{k}={str(v).lower() if isinstance(v,bool) else v}' for k,v in options.items())+'\n'
+            before=fixture.path.read_bytes()
+            result=self.run_engine(fixture.folder,text)
+            self.assertFalse(result['ok']);self.assertTrue(result['kerf_options'])
+            self.assertIn('Набор «Poly»',result['error'])
+            for tool in result['kerf_options']:
+                self.assertIn(tool['label'],result['error'])
+                self.assertEqual(tool['inventory_source'],'database');self.assertEqual(tool['scope'],'Poly')
+                self.assertIn(tool['profile_diameter'],(2,3,4))
+                self.assertIn((tool['kerf_type'],tool['kerf_diameter']),((0,2),(0,3),(0,4),(1,6)))
+            self.assertEqual(fixture.path.read_bytes(),before)
+            self.assertFalse(list(fixture.folder.glob('*.dxf')))
+        finally:fixture.tearDown()
+
+    def test_unknown_database_has_no_hypothetical_native_recommendations(self):
+        from test_kerf_recommendations import sample
+        with tempfile.TemporaryDirectory() as temp:
+            options=sample()|dict(tool_inventory_mode='database',tool_db_path='',profile_geometry_id='')
+            text='\n'.join(f'{k}={str(v).lower() if isinstance(v,bool) else v}' for k,v in options.items())+'\n'
+            result=self.run_engine(Path(temp),text)
+            self.assertFalse(result['ok']);self.assertEqual(result['kerf_options'],[])
+            self.assertIn('Выберите контурную фрезу',result['error'])
+
+    def test_user_055_clearance_has_no_receiver_peaks_in_built_engine(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result=self.run_engine(Path(temp),'mode=9\nshirina=300\nvisota=200\ndMaterial=3\ndFreza=3\nZazor=0.55\nbottom_in_grooves=true\nSmeshenieDno=5\nauto_joints=true\ncount_mode=1\nKolPoShirine=44\nKolPoVisote=9\njoint_locks=true\nLockInterference=0.2\nroof_cut_type=2\nkerf_auto_remaining=false\nKerfRemaining=1\nKerfToolDiameter=6\nkerf_tool_type=1\nKerfTolerance=0.2\n')
+            self.assertTrue(result['ok'],result.get('error'));verify(result)
+            wall=result['parts'][0];m=result['round_box'];outer=next(c for c in wall['contours'] if c['closed'] and not c['hole'])
+            self.assertEqual(m['seam']['count'],9)
+            self.assertAlmostEqual(max(x-wall['origin'][0] for x,y in outer['points']),m['developed_length']-.55,delta=2e-6)
+
     def test_closed_mortise_clearance_in_built_engine(self):
         from shapely.geometry import Polygon
         with tempfile.TemporaryDirectory() as temp:

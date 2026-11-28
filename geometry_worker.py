@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.12.13.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.14.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -20,6 +20,7 @@ from joint_locks import locked_cut
 from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_cuts,check_profile_access,relieve_external_corners
 
 from version import VERSION
+from tool_inventory import available_inventory
 DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     dMaterial=9, DMaterialDna=9, Zazor=0.2, DlinaShipa=20,
     KolPoVisote=3, KolPoShirine=3, KolPoDlinne=3, count_mode=0,
@@ -425,16 +426,19 @@ def _build(options):
                 width=bounds[2]-bounds[0]+20,height=bounds[3]-bounds[1]+20,
                 thickness=max(part['thickness'] for part in parts))
 
-def suggest_kerf_tools(opts,limit=2):
+def suggest_kerf_tools(opts,limit=2,inventory=None):
     """Keep all dimensions/fit settings; verify each proposed tool pair fully."""
     selected=opts['KerfToolDiameter'] or opts['dFreza']
+    inventory=available_inventory(opts) if inventory is None else inventory
     shape=opts['kerf_tool_type'];profile=opts['dFreza']
     shapes=(shape,1-shape)
-    profiles=[profile]+sorted((d for d in TOOLS if d<profile),reverse=True)
+    profile_tools={t['diameter']:t for t in inventory['profiles']}
+    profiles=([profile] if profile in profile_tools else [])+sorted((d for d in profile_tools if d<profile),reverse=True)
     for outline_tool in profiles:
         found=[]
         for tool_shape in shapes:
-            diameters=(6,8,10) if tool_shape else (2,3,4,6)
+            kerf_tools={t['diameter']:t for t in inventory['kerfs'] if t['shape']==tool_shape}
+            diameters=list(kerf_tools)
             diameters=sorted(diameters,key=lambda d:(not (tool_shape==0 and d==outline_tool),abs(d-selected),d))
             for diameter in diameters:
                 if outline_tool==profile and diameter==selected and tool_shape==shape:continue
@@ -446,8 +450,11 @@ def suggest_kerf_tools(opts,limit=2):
                     _build(candidate)
                 except ValueError:continue
                 name='Ball Nose' if tool_shape else 'End Mill'
+                label=f'Контуры End Mill Ø{outline_tool:g} + пропилы {name} Ø{diameter:g}'
+                if inventory['source']=='database':label=f'Контуры {profile_tools[outline_tool]["name"]} + пропилы {kerf_tools[diameter]["name"]}'
                 found.append(dict(profile_diameter=outline_tool,kerf_diameter=diameter,kerf_type=tool_shape,
-                    label=f'Контуры End Mill Ø{outline_tool:g} + пропилы {name} Ø{diameter:g}',verified=True))
+                    profile_name=profile_tools[outline_tool]['name'],kerf_name=kerf_tools[diameter]['name'],
+                    inventory_source=inventory['source'],scope=inventory['scope'],label=label,verified=True))
                 if len(found)>=limit:return found
         if found:return found
     return []
@@ -460,22 +467,23 @@ def build(options):
     opts=normalize(options)
     try:return _build(opts)
     except CutterFitError as error:
+        inventory=available_inventory(opts)
         if error.role=='kerf':
-            suggestions=suggest_kerf_tools(opts)
-            issues=['Фреза пропилов не подходит при выбранных параметрах.']
+            suggestions=suggest_kerf_tools(opts,inventory=inventory)
+            issues=['Фреза пропилов не подходит при выбранных параметрах.',inventory['note']]
             if suggestions:
                 if suggestions[0]['profile_diameter']!=opts['dFreza']:
                     issues.append(f"Для контурной Ø{opts['dFreza']:g} среди проверяемых фрез замены нет. Подойдут пары:")
                 else:issues.append('Проверенные варианты без замены контурной фрезы:')
-                issues.extend(item['label']+' мм.' for item in suggestions)
+                issues.extend(item['label']+('.' if inventory['source']=='database' else ' мм.') for item in suggestions)
             else:issues.append('Подходящей пары фрез для этих параметров не найдено. Измените допуск, размеры или ручное количество соединений.')
             raise CutterFitError([*issues,*error.issues],role='kerf',kerf_suggestions=suggestions) from error
         diameter=opts['dFreza'];alternatives=[]
-        for tool in TOOLS:
+        for tool in sorted({t['diameter'] for t in inventory['profiles']}):
             if tool==diameter:continue
             try:_build(opts|{'dFreza':tool});alternatives.append(tool)
             except ValueError:pass
-        raise CutterFitError(error.issues,diameter,alternatives) from error
+        raise CutterFitError([*error.issues,inventory['note']],diameter,alternatives) from error
 
 def lua(value):
     if value is None:return 'nil'

@@ -8,7 +8,7 @@ EDGE=Path(r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
 
 @unittest.skipUnless(EDGE.exists(),'Microsoft Edge is needed for layout rendering')
 class DialogLayoutTests(unittest.TestCase):
-    def test_kerf_tool_name_replaces_manual_diameter_and_hint_is_visible(self):
+    def test_kerf_check_and_hint_are_visible_on_parameters(self):
         source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8').replace('<head>','<head><base href="'+ROOT.as_uri()+'/">',1)
         config=DEFAULTS|dict(mode=9,shirina=300,dlinna=300,visota=200,dMaterial=4,DMaterialDna=4,dFreza=4,
             Zazor=.05,SmeshenieDno=5,bottom_in_grooves=True,roof_cut_type=2,auto_joints=True,
@@ -20,9 +20,8 @@ document.getElementById('count_mode').add(new Option('По количеству 
 for(var key in values){var field=document.getElementById(key);if(field){if(typeof values[key]==='boolean')field.checked=values[key];else field.value=values[key];}}
 document.getElementById('KerfToolName').textContent='Ball Nose (8 mm)';
 document.addEventListener('DOMContentLoaded',function(){
- var tabs=document.getElementsByTagName('button');for(var i=0;i<tabs.length;i++)if(tabs[i].textContent==='Прорези')tab('hinges',tabs[i]);
  var count=0;document.getElementById('CheckKerfTool').onclick=function(){count++;document.getElementById('kerf_tool_hint').textContent='Проверенные пары:\\nКонтуры End Mill Ø3 + пропилы Ball Nose Ø6 мм.';};document.getElementById('CheckKerfTool').click();
- var diameter=document.getElementById('KerfToolDiameter'),r={hidden:diameter.getBoundingClientRect().width===0,readonly:diameter.readOnly,name:document.getElementById('KerfToolName').textContent,hint:document.getElementById('kerf_tool_hint').textContent,calls:count};
+ var diameter=document.getElementById('KerfToolDiameter'),button=document.getElementById('CheckKerfTool'),hint=document.getElementById('kerf_tool_hint'),r={hidden:diameter.getBoundingClientRect().width===0,readonly:diameter.readOnly,name:document.getElementById('KerfToolName').textContent,hint:hint.textContent,calls:count,onParameters:document.getElementById('parameters').contains(button),buttonVisible:button.getBoundingClientRect().width>0,hintVisible:hint.getBoundingClientRect().width>0};
  var report=document.createElement('pre');report.id='kerfToolMetrics';report.style.display='none';report.textContent=JSON.stringify(r);document.body.appendChild(report);
 });
 </script>'''%json.dumps(config,ensure_ascii=False)
@@ -36,6 +35,33 @@ document.addEventListener('DOMContentLoaded',function(){
             self.assertIsNotNone(match,result.stderr[-1000:]);m=json.loads(html.unescape(match[1]))
             self.assertTrue(m['hidden']);self.assertTrue(m['readonly']);self.assertEqual(m['calls'],1)
             self.assertIn('8 mm',m['name']);self.assertIn('Ball Nose Ø6',m['hint'])
+            self.assertTrue(m['onParameters']);self.assertTrue(m['buttonVisible']);self.assertTrue(m['hintVisible'])
+
+    def test_owned_notice_is_above_controls_and_blocks_background_actions(self):
+        source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8').replace('<head>','<head><base href="'+ROOT.as_uri()+'/">',1)
+        fixture='''<script>
+document.addEventListener('DOMContentLoaded',function(){
+ var runs=0;document.getElementById('MouseRun').onclick=function(){runs++;};
+ document.getElementById('dialog_notice').textContent='Фреза не подходит.\\nНабор Poly: End Mill 2 / 3 / 4 мм.';
+ document.getElementById('dialog_notice_sequence').value='1';syncGadgetNotice();
+ armMouseAction({which:1},'Create');runMouseAction({},'Create');
+ var escaped=new KeyboardEvent('keydown',{key:'Escape',keyCode:27,bubbles:true,cancelable:true});document.dispatchEvent(escaped);
+ var ok=document.getElementById('GadgetNoticeOK'),box=document.getElementById('gadgetNotice'),r=ok.getBoundingClientRect();
+ var m={visible:box.style.display,topmost:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===ok,runs:runs,callbacks:updateCallbackSafe(),focus:document.activeElement.id,escaped:escaped.defaultPrevented,text:document.getElementById('gadgetNoticeText').textContent};
+ var report=document.createElement('pre');report.id='noticeMetrics';report.style.display='none';report.textContent=JSON.stringify(m);document.body.appendChild(report);
+});
+</script>'''
+        out=ROOT/'output/Owned_Notice';out.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);page=folder/'notice.html';page.write_text(source.replace('</body>',fixture+'</body>'),encoding='utf-8')
+            result=subprocess.run([str(EDGE),'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
+                '--user-data-dir='+str(folder/'profile'),'--window-size=1000,900','--virtual-time-budget=1000',
+                '--screenshot='+str(out/'notice.png'),'--dump-dom',page.as_uri()],capture_output=True,text=True,encoding='utf-8',check=True,timeout=40)
+            match=re.search(r'<pre id="noticeMetrics"[^>]*>(.*?)</pre>',result.stdout,re.S)
+            self.assertIsNotNone(match,result.stderr[-1000:]);m=json.loads(html.unescape(match[1]))
+            self.assertEqual(m['visible'],'block');self.assertTrue(m['topmost']);self.assertEqual(m['runs'],0)
+            self.assertFalse(m['callbacks']);self.assertEqual(m['focus'],'GadgetNoticeOK');self.assertTrue(m['escaped'])
+            self.assertIn('Набор Poly',m['text'])
 
     def test_delayed_background_offer_is_visible_without_opening_about(self):
         source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8')

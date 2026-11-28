@@ -1,13 +1,22 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.13 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.14 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.13'
+local VERSION = '1.12.14'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local update_pending = nil
 local settings_saved = false
 local tool_picker_ready = false
+local notice_dialog = nil
+local notice_sequence = 0
+local function notify(text)
+  if notice_dialog then
+    notice_sequence=notice_sequence+1
+    notice_dialog:UpdateLabelField('dialog_notice',tostring(text))
+    notice_dialog:UpdateTextField('dialog_notice_sequence',tostring(notice_sequence))
+  else MessageBox(text) end
+end
 local number_defaults = {
   shirina=100, dlinna=200, visota=100, dFreza=4, dMaterial=9, KerfToolDiameter=0,kerf_tool_type=0,
   DMaterialDna=9, Zazor=0.2, WallBridge=8, LockInterference=0.1, DlinaShipa=20, KolPoVisote=3,
@@ -66,12 +75,12 @@ local joints = {'По длине паза', 'По количеству пазо�
 
 local function project_thickness()
   if not VectricJob().Exists then
-    MessageBox('Сначала создайте или откройте проект Aspire и задайте Thickness (Z) в Job Setup.')
+    notify('Сначала создайте или откройте проект Aspire и задайте Thickness (Z) в Job Setup.')
     return nil
   end
   local material = MaterialBlock()
   local thickness = material.Thickness * (material.InMM and 1 or 25.4)
-  if thickness~=thickness or thickness <= 0 or thickness>10000 then MessageBox('Задайте положительную толщину материала до 10000 мм в Job Setup.');return nil end
+  if thickness~=thickness or thickness <= 0 or thickness>10000 then notify('Задайте положительную толщину материала до 10000 мм в Job Setup.');return nil end
   return thickness
 end
 
@@ -85,16 +94,16 @@ local function smart_joints(dialog,o)
   local cutter = tonumber((tostring(o.dFreza):gsub(',','.')))
   local gap = tonumber((tostring(o.Zazor):gsub(',','.')))
   if not cutter or cutter < 0 or not gap or gap < 0 or gap > 1 then
-    MessageBox('Проверьте диаметр фрезы и зазор.');return false
+    notify('Проверьте диаметр фрезы и зазор.');return false
   end
   local minimum = math.max(t,2*cutter+2*gap)
   local target = math.max(2*t,3*cutter+2*gap)
   local bottom = o.bottom_same and t or number('DMaterialDna')
-  if not bottom then MessageBox('Проверьте толщину дна.');return false end
+  if not bottom then notify('Проверьте толщину дна.');return false end
   local widths,counts = {},{}
   for _,axis in ipairs({{'visota','KolPoVisote'},{'dlinna','KolPoDlinne'},{'shirina','KolPoShirine'}}) do
     local span = number(o.mode==9 and axis[1]=='dlinna' and 'shirina' or axis[1])
-    if not span then MessageBox('Задайте положительные размеры ящика.');return false end
+    if not span then notify('Задайте положительные размеры ящика.');return false end
     if o.mode>=9 and o.mode<=11 and axis[1]=='shirina' then
       local k=tonumber((tostring(o.BendFactor):gsub(',','.'))) or 0.5
       local edge=0
@@ -102,7 +111,7 @@ local function smart_joints(dialog,o)
       if o.mode==9 then span=2*math.pi*(span/2-edge-t+k*t)
       else
         local length=number('dlinna')
-        if not length then MessageBox('Задайте положительную длину овала.');return false end
+        if not length then notify('Задайте положительную длину овала.');return false end
         local a,b=span/2,length/2
         if o.mode==10 then
           local h=((a-b)/(a+b))^2
@@ -138,7 +147,7 @@ local function smart_joints(dialog,o)
       local seam_limit=math.floor((usable+1e-9)/(head+cutter+math.max(.1,2*gap)))
       limit=math.min(limit,seam_limit)
     end
-    if limit < 1 then MessageBox('Для этих размеров не помещается соединение: увеличьте габарит или уменьшите фрезу.');return false end
+    if limit < 1 then notify('Для этих размеров не помещается соединение: увеличьте габарит или уменьшите фрезу.');return false end
     local best,score = 1,math.huge
     for count=1,limit do
       local width = span/(2*count+1)
@@ -172,17 +181,27 @@ local function read_fields(dialog,force_auto)
   local thickness = project_thickness()
   if not thickness then return nil end
   local o = field_values(dialog)
+  o.tool_inventory_mode='database'
+  o.tool_db_path=type(GetToolDatabaseLocation)=='function' and GetToolDatabaseLocation() or ''
+  local tool_registry=Registry('ShipoMasterAspire_1')
+  o.profile_geometry_id=o.profile_db and tool_registry:GetString('profile_tool__geomId','') or ''
   for _,role in ipairs({'profile','kerf'}) do
     if tool_picker_ready and o[role..'_db'] and not (role=='kerf' and o.kerf_same_tool) then
       local tool=dialog:GetTool(role=='profile' and 'ProfileToolPicker' or 'KerfToolPicker')
-      if not tool then MessageBox('Выберите фрезу '..(role=='profile' and 'контуров' or 'пропилов')..' в Tool Database.');return nil end
+      if not tool then notify('Выберите фрезу '..(role=='profile' and 'контуров' or 'пропилов')..' в Tool Database.');return nil end
       local allowed=tool.ToolType==Tool.END_MILL or role=='kerf' and tool.ToolType==Tool.BALL_NOSE
-      if not allowed then MessageBox('Контуры: End Mill. Пропилы: End Mill или Ball Nose.');return nil end
+      if not allowed then notify('Контуры: End Mill. Пропилы: End Mill или Ball Nose.');return nil end
       local diameter=tool.ToolDia*(tool.InMM and 1 or 25.4)
       if diameter~=diameter or diameter<=0 or diameter>100 then
-        MessageBox('В Tool Database задайте диаметр фрезы больше 0 и не более 100 мм.');return nil
+        notify('В Tool Database задайте диаметр фрезы больше 0 и не более 100 мм.');return nil
       end
-      if role=='profile' then o.dFreza=diameter;dialog:UpdateTextField('dFreza',tostring(diameter))
+      if role=='profile' then
+        o.dFreza=diameter;dialog:UpdateTextField('dFreza',tostring(diameter))
+        if type(tool.Stepdown)=='number' then o.profile_stepdown=tool.Stepdown*(tool.InMM and 1 or 25.4) end
+        if type(tool.FeedRate)=='number' then o.profile_feed_rate=tool.FeedRate end
+        if type(tool.PlungeRate)=='number' then o.profile_plunge_rate=tool.PlungeRate end
+        if type(tool.RateUnits)=='number' then o.profile_rate_units=tool.RateUnits end
+        if type(tool.SpindleSpeed)=='number' then o.profile_spindle_speed=tool.SpindleSpeed end
       else
         o.KerfToolDiameter=diameter;o.kerf_tool_type=tool.ToolType==Tool.BALL_NOSE and 1 or 0
         dialog:UpdateTextField('KerfToolDiameter',tostring(diameter));dialog:UpdateTextField('kerf_tool_type',tostring(o.kerf_tool_type))
@@ -262,7 +281,7 @@ local function calculate(o, export_dir, dialog, quiet_errors)
   local request = os.tmpname()
   local output = request .. '.lua'
   local file,err = io.open(request,'w')
-  if not file then MessageBox('Не удалось записать параметры: '..tostring(err));return nil end
+  if not file then notify('Не удалось записать параметры: '..tostring(err));return nil end
   for k,v in pairs(o) do file:write(k,'=',tostring(v):gsub('[\r\n]',''), '\n') end
   if export_dir then file:write('export_dir=',export_dir:gsub('[\r\n]',''),'\n') end
   file:close()
@@ -270,7 +289,7 @@ local function calculate(o, export_dir, dialog, quiet_errors)
   os.execute('""' .. exe .. '" "' .. request .. '" "' .. output .. '""')
   local loader,load_error = loadfile(output)
   if not loader then
-    MessageBox('Расчёт не завершён. Проверьте наличие ShipoMasterEngine.exe рядом с гаджетом.\n'..tostring(load_error))
+    notify('Расчёт не завершён. Проверьте наличие ShipoMasterEngine.exe рядом с гаджетом.\n'..tostring(load_error))
     return nil
   end
   local success,result = pcall(loader)
@@ -282,7 +301,7 @@ local function calculate(o, export_dir, dialog, quiet_errors)
     if dialog and (quiet_errors or success and result.cutter_role=='kerf') then
       dialog:UpdateLabelField('kerf_tool_hint',success and result.error or tostring(result))
     end
-    if not quiet_errors then MessageBox(success and result.error or tostring(result)) end
+    if not quiet_errors then notify(success and result.error or tostring(result)) end
     return nil
   end
   if dialog then
@@ -356,7 +375,7 @@ local function add_vectors(result)
     bounds:Merge(Point2D(0,0))
     bounds:Merge(Point2D(result.width,result.height))
     if not CreateNewJob('ShipoMaster Aspire '..VERSION,bounds,result.thickness,true,true) then
-      MessageBox('Не удалось создать документ Aspire.');return false
+      notify('Не удалось создать документ Aspire.');return false
     end
     job = VectricJob()
   else
@@ -370,7 +389,7 @@ local function add_vectors(result)
       sheets:ResizeSheet(sheets.ActiveSheetId,width,height,MaterialBlock().Thickness,false)
       job = VectricJob()
       if job.Width+0.001 < width or job.Height+0.001 < height then
-        MessageBox('Aspire не применил новый размер листа. Детали не добавлены.');return false
+        notify('Aspire не применил новый размер листа. Детали не добавлены.');return false
       end
       resized = string.format(' Лист увеличен до %.1f × %.1f мм.',job.Width/scale,job.Height/scale)
     end
@@ -443,7 +462,7 @@ function OnLuaButton_BoxAssembly(dialog)
   local job=VectricJob();local reg=Registry('ShipoMasterAssembly_1')
   local same_sheet=reg:GetString('sheet','')==active_sheet_key(job)
   if same_sheet and reg:GetString('signature','')~=box_signature(o) then
-    MessageBox('Параметры изменены после создания деталей. Сначала создайте новую раскладку, затем сборочный чертёж.');return true
+    notify('Параметры изменены после создания деталей. Сначала создайте новую раскладку, затем сборочный чертёж.');return true
   end
   o.task='box_assembly';local result=calculate(o,nil,nil);if not result then return true end
   local scale=job.InMM and 1 or 1/25.4;local gap=20*scale
@@ -458,12 +477,12 @@ function OnLuaButton_BoxAssembly(dialog)
   local height=job.Height+2*math.max(0,dy+result.height*scale-oldMaxY,oldMinY-dy)
   if width>job.Width+.001 or height>job.Height+.001 then
     job.SheetManager:ResizeSheet(job.SheetManager.ActiveSheetId,width,height,MaterialBlock().Thickness,false);job=VectricJob()
-    if job.Width+.001<width or job.Height+.001<height then MessageBox('Aspire не увеличил лист. Сборочный чертёж не добавлен.');return true end
+    if job.Width+.001<width or job.Height+.001<height then notify('Aspire не увеличил лист. Сборочный чертёж не добавлен.');return true end
     if dx+result.width*scale>job.MinX+job.Width+.001 and math.abs(job.MinX+job.Width-oldMaxX)<.001 then dx=job.MinX+gap end
     if dy+result.height*scale>job.MinY+job.Height+.001 and math.abs(job.MinY+job.Height-oldMaxY)<.001 then dy=job.MinY+gap end
   end
   if dx<job.MinX-.001 or dy<job.MinY-.001 or dx+result.width*scale>job.MinX+job.Width+.001 or dy+result.height*scale>job.MinY+job.Height+.001 then
-    MessageBox('Не удалось выделить место для сборочного чертежа на листе.');return true
+    notify('Не удалось выделить место для сборочного чертежа на листе.');return true
   end
   local pending={}
   for _,outline in ipairs(result.info.contours) do
@@ -495,7 +514,7 @@ function OnLuaButton_Create(dialog)
   local result = calculate(o,nil,dialog)
   if not result then return true end
   local success,created,resized = pcall(add_vectors,result)
-  if not success then MessageBox('Ошибка добавления в Aspire: '..tostring(created));return true end
+  if not success then notify('Ошибка добавления в Aspire: '..tostring(created));return true end
   if not created then return true end
   save_fields(o)
   remember_box_layout(result,o)
@@ -562,7 +581,7 @@ function OnLuaButton_CageCreate(dialog)
   local result=calculate(o,nil,nil)
   if not result then return true end
   local success,created,resized=pcall(add_vectors,result)
-  if not success then MessageBox('Ошибка добавления клетки: '..tostring(created));return true end
+  if not success then notify('Ошибка добавления клетки: '..tostring(created));return true end
   if not created then return true end
   save_cage(o)
   local status=string.format('Готово: %d листовых деталей; %d труб. Чистый расход профиля %.1f мм.',#result.parts,#result.cage.members,result.cage.net_tube_length)..(resized or '')..' Подписи: слой INFO (не фрезеровать).'
@@ -572,7 +591,7 @@ function OnLuaButton_CageCreate(dialog)
 end
 function OnLuaButton_CageExport(dialog)
   local folder=dialog:GetTextField('cage_export_dir')
-  if not folder or folder:match('^%s*$') then MessageBox('Выберите папку для чертежей клетки.');return true end
+  if not folder or folder:match('^%s*$') then notify('Выберите папку для чертежей клетки.');return true end
   local o=read_cage(dialog)
   if not o then return true end
   o.cage_export_dir=folder
@@ -669,15 +688,16 @@ function OnLuaButton_InstallUpdate(dialog)
 end
 
 function OnLuaButton_Export(dialog)
-  MessageBox('Экспорт DXF временно отключён. Используйте «Создать в Aspire».')
+  notify('Экспорт DXF временно отключён. Используйте «Создать в Aspire».')
   return true
 end
 
 function main(path)
+  notice_dialog=nil
   cleanup_update()
   tool_picker_ready=false
   script_dir = path
-  if GetAppVersion() < 12 then MessageBox('Для этой версии гаджета нужен Aspire 12 или новее.');return false end
+  if GetAppVersion() < 12 then notify('Для этой версии гаджета нужен Aspire 12 или новее.');return false end
   local thickness = project_thickness()
   if not thickness then return false end
   local reg = Registry('ShipoMasterAspire_1')
@@ -687,6 +707,8 @@ function main(path)
   end
   local dialog = HTML_Dialog(false,'file:'..path..'\\ShipoMaster_Aspire.html',900,790,TITLE)
   dialog:AddTextField('MouseActionTicket','')
+  dialog:AddLabelField('dialog_notice','')
+  dialog:AddTextField('dialog_notice_sequence','0')
   for k,v in pairs(number_defaults) do
     local value = k == 'dMaterial' and thickness or reg:GetString(k,tostring(v))
     if (k == 'DMaterialDna' and reg:GetBool('bottom_same',true)) or
@@ -742,7 +764,9 @@ function main(path)
   read_fields(dialog)
   settings_saved=false
   tool_picker_ready=true
+  notice_dialog=dialog
   local accepted=dialog:ShowDialog()
+  notice_dialog=nil
   cleanup_update()
   -- A Cancel/title-X may discard HTML values: preserve an already saved snapshot.
   if accepted or not settings_saved then OnLuaButton_SaveSettings(dialog) end
