@@ -113,8 +113,25 @@ class EngineCliTests(unittest.TestCase):
             folder = Path(temp)
             result = self.run_engine(folder, f'shirina=nan\nexport_dir={folder}\n')
             self.assertFalse(result['ok'])
-            self.assertIn('shirina', result['error'])
+            self.assertIn('Ширина / диаметр', result['error'])
             self.assertFalse(list(folder.glob('*.dxf')))
+
+    def test_user_errors_in_built_engine_leave_no_exported_parts(self):
+        for field,value,label in [('shirina','','Ширина'),('dlinna','300 мм','Длина'),
+                ('visota','-1','Высота'),('KolPoVisote','1.5','целое число'),
+                ('Zazor','2','Зазор'),('LockInterference','0','Натяг')]:
+            with self.subTest(field=field),tempfile.TemporaryDirectory() as temp:
+                folder=Path(temp)
+                result=self.run_engine(folder,f'{field}={value}\nexport_dir={folder}\n')
+                self.assertFalse(result['ok'])
+                self.assertIn(label,result['error'])
+                self.assertFalse(list(folder.glob('*.dxf')))
+
+    def test_inherited_and_disabled_fields_in_built_engine(self):
+        with tempfile.TemporaryDirectory() as temp:
+            result=self.run_engine(Path(temp),'bottom_same=true\nDMaterialDna=\njoint_locks=false\nLockInterference=0\n')
+            self.assertTrue(result['ok'],result.get('error'))
+            verify(result)
 
     def test_closed_mortise_clearance_in_built_engine(self):
         from shapely.geometry import Polygon

@@ -23,6 +23,15 @@ const ui=vm.createContext({document,window:{setInterval(){}},queueSettingsSave()
 vm.runInContext(script,ui);
 const values={shirina:'200',dlinna:'300',dMaterial:'3',dFreza:'3',SmeshenieDno:'5',Zazor:'0,05',LedLength:'1000',LedGap:'10',LedThickness:'6',LedWidth:'13',LedOffset:'0',LedLine:'3',visota:'40',DMaterialDna:'3'};
 for(const [id,value] of Object.entries(values))document.getElementById(id).value=value;
+for(const value of ['', ' ', '1 000', '0x10', '100 мм', '1_000', 'NaN', 'Infinity', '1e999']){
+  document.getElementById('LedCutStep').value=value;
+  assert.ok(!Number.isFinite(ui.ledReadNumber('LedCutStep')),value);
+}
+for(const value of ['500', ' 500 ', '500,0', '5e2']){
+  document.getElementById('LedCutStep').value=value;
+  near(ui.ledReadNumber('LedCutStep'),500);
+}
+document.getElementById('LedCutStep').value='';
 Object.assign(document.getElementById('mode'),{selectedIndex:11,value:'11'});document.getElementById('bottom_in_grooves').checked=true;document.getElementById('bottom_same').checked=true;document.getElementById('LedMidline').checked=true;
 events.DOMContentLoaded();assert.equal(fields.LedApply.disabled,false);assert.equal(fields.dlinna.value,'300');assert.equal(saves,0);
 fields.LedLength.value='1200';events.input();assert.equal(fields.dlinna.value,'300');assert.equal(saves,0);

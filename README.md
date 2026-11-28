@@ -4,9 +4,11 @@
 
 Гаджет рассчитывает шипованные соединения, перегородки, развёртки гибких стенок и изогнутых крышек. Вы задаёте форму, размеры, материал и фрезы — программа добавляет редактируемые векторы непосредственно в проект Aspire.
 
-**Актуальная версия: 1.12.12.** Проверено в Aspire **12.504**. Совместимость с другими версиями Aspire и VCarve не подтверждена. Готовый установщик включает движок; Python отдельно не нужен.
+**Актуальная версия: 1.12.13.** Проверено в Aspire **12.504**. Совместимость с другими версиями Aspire и VCarve не подтверждена. Готовый установщик включает движок; Python отдельно не нужен.
 
-[Скачать установщик 1.12.10](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases/download/v1.12.12/ShipoMaster_Aspire_1.12.12.vgadget) · [Релизы](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases) · [Полное руководство](docs/USER_GUIDE_RU.md) · [Сообщить об ошибке](https://github.com/i-strannik-i/ShipoMaster-Aspire/issues)
+[Скачать установщик 1.12.13](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases/download/v1.12.13/ShipoMaster_Aspire_1.12.13.vgadget) · [Релизы](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases) · [Полное руководство](docs/USER_GUIDE_RU.md) · [Сообщить об ошибке](https://github.com/i-strannik-i/ShipoMaster-Aspire/issues)
+
+В версии 1.12.13 улучшена проверка ошибочного ввода и неактивных полей. [Отчёт о проверке](docs/RELEASE_CHECK_1.12.13.md).
 
 ## Для чего предназначен
 
@@ -21,7 +23,7 @@
 
 ## Скачать и установить
 
-1. Скачайте **`ShipoMaster_Aspire_1.12.12.vgadget`** по ссылке выше или из раздела **Assets** последнего релиза. Архивы **Source code** предназначены для исходников.
+1. Скачайте **`ShipoMaster_Aspire_1.12.13.vgadget`** по ссылке выше или из раздела **Assets** последнего релиза. Архивы **Source code** предназначены для исходников.
 2. Сохраните расширение `.vgadget`. Для обычной установки распаковывать файл не нужно.
 3. В Aspire откройте **Gadgets → Install New Gadget…** и выберите скачанный файл.
 4. Создайте или откройте проект. В **Job Setup → Thickness (Z)** задайте фактическую толщину материала.
@@ -158,7 +160,7 @@ node test_led_calculator.js
 .venv\Scripts\python package_gadget.py
 ```
 
-Результат: `ShipoMaster_Aspire_1.12.12.vgadget`. `package_gadget.py --install` также копирует пакет в общую папку гаджетов Aspire 12.5. Смена версии: `bump_version.py`.
+Результат: `ShipoMaster_Aspire_1.12.13.vgadget`. `package_gadget.py --install` также копирует пакет в общую папку гаджетов Aspire 12.5. Смена версии: `bump_version.py`.
 
 [Результаты проверок](VERIFICATION_RU.txt) · [История и технические заметки](README_RU.txt) · [Оформление чертежей клетки](docs/DRAWING_RULES_RU.md)
 

@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.12.12.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.13.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -10,6 +10,7 @@ from copy import deepcopy
 import json
 import sys
 import traceback
+import re
 
 from shapely import affinity, make_valid, set_precision
 from shapely.geometry import Point, Polygon, LineString, box
@@ -32,7 +33,32 @@ DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     roof_mount=0, RoofInset=8, RoofOverhang=8,
     KerfRemaining=1, kerf_auto_remaining=True, KerfTolerance=0.2, KerfMinWeb=1,
     bottom_in_grooves=False, walls_in_grooves=False, WallBridge=8, roof_cut_type=-1, joint_locks=True, LockInterference=0.1,
-    KerfToolDiameter=0,kerf_tool_type=0)
+    KerfToolDiameter=0,kerf_tool_type=0,auto_joints=False)
+
+FIELD_NAMES = dict(shirina='Ширина / диаметр',dlinna='Длина',visota='Высота',
+    dMaterial='Толщина стенок',DMaterialDna='Толщина дна / крышки',dFreza='Фреза контуров',
+    Zazor='Прибавка к пазу с каждой стороны',DlinaShipa='Желаемая длина паза',
+    KolPoVisote='Количество по высоте',KolPoDlinne='Количество по длине',KolPoShirine='Количество по ширине / окружности',
+    TolshinaPeregorodok='Толщина перегородок',VisotaPeregorodok='Высота перегородок',
+    KolPeregorodokPoDline='Перегородки по длине',KolPeregorodokPoShirine='Перегородки по ширине',
+    SmeshenieDno='Отступ дна / наружная перемычка',SmeshenieKr='Припуск крышки',
+    RazmerPror='Длина области прорезей',ProrKolPoShirine='Количество сегментов прорезей',
+    ProrMezduLin='Перемычка между прорезями',ProrMezduParal='Шаг рядов прорезей',
+    ProrRasstOtKraya='Отступ области прорезей',RoofRadius='Радиус крышки',RoofThickness='Толщина крышки',
+    BendFactor='Коэффициент изгиба K',RoofInset='Перемычка над дуговым пазом',RoofOverhang='Свес крышки',
+    KerfRemaining='Оставить наружный слой',KerfTolerance='Допуск огранки дуги',KerfMinWeb='Минимальная ширина ребра',
+    KerfToolDiameter='Диаметр фрезы пропилов',LockInterference='Натяг каждого замка',WallBridge='Перемычка стенок',
+    mode='Вид ящика',count_mode='Способ расчёта пазов',roof_mount='Крепление крышки',
+    roof_cut_type='Вид прорезей',kerf_tool_type='Тип фрезы пропилов')
+
+def input_number(key, value):
+    label=FIELD_NAMES.get(key,key)
+    text=str(value).strip()
+    if not re.fullmatch(r'[+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?',text):
+        raise ValueError(f'«{label}»: введите число без единиц измерения, например 300 или 0,2.')
+    number=float(text.replace(',','.'))
+    if not isfinite(number):raise ValueError(f'«{label}»: число слишком большое; введите конечное значение.')
+    return number
 
 def polygons(g):
     if g.geom_type == 'Polygon':
@@ -162,12 +188,53 @@ class Selection:
 
 def normalize(options):
     opts=DEFAULTS | options
+    # Ignore controls which are hidden, inherited or switched off. Do this on a
+    # private copy: changing modes must not overwrite the user's saved fields.
     for key,default in DEFAULTS.items():
         if isinstance(default,bool):
-            if isinstance(opts[key],str): opts[key]=opts[key].lower() in ('true','1')
-        else:
-            opts[key]=float(str(opts[key]).replace(',','.'))
-            if not isfinite(opts[key]): raise ValueError('Числа должны быть конечными: '+key)
+            value=opts[key]
+            if isinstance(value,str):value=value.strip().lower()
+            if value in (True,1,'true','1'):opts[key]=True
+            elif value in (False,0,'false','0'):opts[key]=False
+            else:raise ValueError('Некорректное состояние переключателя. Выберите его заново: '+key)
+    mode=input_number('mode',opts['mode'])
+    if mode not in range(12):raise ValueError('Неизвестный вид ящика.')
+    inactive=set()
+    if mode not in (1,3):
+        inactive.update(('KolPeregorodokPoDline','KolPeregorodokPoShirine','TolshinaPeregorodok','VisotaPeregorodok'))
+    if mode!=8:
+        inactive.update(('RoofRadius','RoofThickness','roof_mount','RoofInset','RoofOverhang'))
+    if mode not in (8,9,10,11):inactive.update(('BendFactor','roof_cut_type'))
+    pattern=input_number('roof_cut_type',opts['roof_cut_type']) if mode in (8,9,10,11) else -1
+    blind=pattern==2 or mode==8 and pattern==-1 and str(opts['roof_mount']).strip()=='2'
+    through=mode in (5,6) or mode==8 and (pattern==1 or pattern==-1 and opts['roof_hinge'] and not blind) or mode>=9 and pattern in (-1,1)
+    if not blind:
+        inactive.update(('KerfRemaining','KerfTolerance','KerfToolDiameter','kerf_tool_type'))
+        if not (mode>=9 and through):inactive.add('KerfMinWeb')
+    if not through:
+        inactive.update(('RazmerPror','ProrKolPoShirine','ProrMezduLin','ProrMezduParal','ProrRasstOtKraya'))
+    if mode>=8:inactive.update(('RazmerPror','ProrRasstOtKraya'))
+    if mode not in (5,6):inactive.add('SmeshenieKr')
+    if not opts['joint_locks']:inactive.add('LockInterference')
+    if not opts['walls_in_grooves'] or mode>=9:inactive.add('WallBridge')
+    if not (mode in (2,3,7) or mode==8 and opts['bottom_in_grooves'] or mode>=9 and opts['bottom_in_grooves']):
+        inactive.add('SmeshenieDno')
+    if opts['bottom_same']:inactive.add('DMaterialDna')
+    if opts['divider_same']:inactive.add('TolshinaPeregorodok')
+    if opts['height_same']:inactive.add('VisotaPeregorodok')
+    if opts['roof_same']:inactive.add('RoofThickness')
+    if opts['radius_auto']:inactive.add('RoofRadius')
+    if opts['kerf_auto_remaining']:inactive.add('KerfRemaining')
+    if opts['centered']:inactive.add('ProrRasstOtKraya')
+    if opts['auto_joints']:inactive.add('DlinaShipa')
+    if mode==9:inactive.update(('dlinna','KolPoDlinne'))
+    if mode==8:
+        mount=input_number('roof_mount',opts['roof_mount'])
+        inactive.add('RoofOverhang' if mount in (0,2) else 'RoofInset')
+    for key in inactive:opts[key]=DEFAULTS[key]
+    for key,default in DEFAULTS.items():
+        if not isinstance(default,bool):opts[key]=input_number(key,opts[key])
+    if mode==9:opts['dlinna']=opts['shirina']
     if opts['bottom_same']:opts['DMaterialDna']=opts['dMaterial']
     if opts['divider_same']:opts['TolshinaPeregorodok']=opts['dMaterial']
     if opts['roof_same']:opts['RoofThickness']=opts['dMaterial']
@@ -177,7 +244,7 @@ def normalize(options):
     if opts['centered']:opts['ProrRasstOtKraya']=(opts['dlinna']-opts['RazmerPror'])/2
     for key in ['mode','count_mode','roof_mount','roof_cut_type','kerf_tool_type','KolPoVisote','KolPoShirine','KolPoDlinne',
                 'KolPeregorodokPoDline','KolPeregorodokPoShirine','ProrKolPoShirine']:
-        if opts[key]!=int(opts[key]):raise ValueError('Здесь требуется целое число: '+key)
+        if opts[key]!=int(opts[key]):raise ValueError('«'+FIELD_NAMES.get(key,key)+'»: требуется целое число.')
         opts[key]=int(opts[key])
     if opts['mode'] not in range(12):raise ValueError('Неизвестный вид ящика.')
     if opts['count_mode'] not in (0,1):raise ValueError('Неизвестный режим пазов.')
@@ -185,7 +252,7 @@ def normalize(options):
         raise ValueError('Проверьте тип и диаметр фрезы для пропилов.')
     for key in ['shirina','dlinna','visota','dMaterial','DMaterialDna','DlinaShipa',
                 'TolshinaPeregorodok','VisotaPeregorodok','ProrMezduParal','ProrMezduLin','RazmerPror']:
-        if not 0 < opts[key] <= 10000:raise ValueError('Положительный размер до 10000 мм: '+key)
+        if not 0 < opts[key] <= 10000:raise ValueError('«'+FIELD_NAMES.get(key,key)+'»: размер должен быть больше 0 и не более 10000 мм.')
     if not 0<=opts['dFreza']<=100:
         raise ValueError('Диаметр фрезы должен быть от 0 до 100 мм.')
     if not 0<=opts['Zazor']<=1:raise ValueError('Зазор должен быть от 0 до 1 мм.')
@@ -205,7 +272,7 @@ def normalize(options):
             if opts[count]*opts['TolshinaPeregorodok'] >= opts[dim]-2*opts['dMaterial']:
                 raise ValueError('Перегородки не помещаются внутри ящика.')
         if opts['VisotaPeregorodok']>opts['visota']:raise ValueError('Перегородки выше стенок ящика.')
-    if opts['walls_in_grooves'] and not max(2,opts['dFreza'])<=opts['WallBridge']<=100:
+    if opts['walls_in_grooves'] and opts['mode']<9 and not max(2,opts['dFreza'])<=opts['WallBridge']<=100:
         raise ValueError('Перемычка стенок: от диаметра фрезы (минимум 2) до 100 мм.')
     if opts['mode'] in (5,6):
         if opts['SmeshenieKr']<0:raise ValueError('Припуск крышки не может быть отрицательным.')

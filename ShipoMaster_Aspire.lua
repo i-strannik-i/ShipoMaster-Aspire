@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.12 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.13 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.12'
+local VERSION = '1.12.13'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local update_pending = nil
@@ -71,7 +71,7 @@ local function project_thickness()
   end
   local material = MaterialBlock()
   local thickness = material.Thickness * (material.InMM and 1 or 25.4)
-  if thickness <= 0 then MessageBox('Задайте положительную толщину материала в Job Setup.');return nil end
+  if thickness~=thickness or thickness <= 0 or thickness>10000 then MessageBox('Задайте положительную толщину материала до 10000 мм в Job Setup.');return nil end
   return thickness
 end
 
@@ -91,9 +91,9 @@ local function smart_joints(dialog,o)
   local target = math.max(2*t,3*cutter+2*gap)
   local bottom = o.bottom_same and t or number('DMaterialDna')
   if not bottom then MessageBox('Проверьте толщину дна.');return false end
-  local widths = {}
+  local widths,counts = {},{}
   for _,axis in ipairs({{'visota','KolPoVisote'},{'dlinna','KolPoDlinne'},{'shirina','KolPoShirine'}}) do
-    local span = number(axis[1])
+    local span = number(o.mode==9 and axis[1]=='dlinna' and 'shirina' or axis[1])
     if not span then MessageBox('Задайте положительные размеры ящика.');return false end
     if o.mode>=9 and o.mode<=11 and axis[1]=='shirina' then
       local k=tonumber((tostring(o.BendFactor):gsub(',','.'))) or 0.5
@@ -145,10 +145,11 @@ local function smart_joints(dialog,o)
       local delta = math.abs(width-target)
       if delta < score then best,score = count,delta end
     end
-    o[axis[2]] = best
+    counts[axis[2]] = best
     widths[#widths+1] = span/(2*best+1)
-    dialog:UpdateTextField(axis[2],tostring(best))
   end
+  -- Commit the suggestion only after all axes have passed validation.
+  for key,count in pairs(counts) do o[key]=count;dialog:UpdateTextField(key,tostring(count)) end
   o.count_mode = 1
   dialog:UpdateDropDownListValue('count_mode',joints[2])
   dialog:UpdateLabelField('joint_summary',string.format('Подбор: высота %d, длина %d, ширина %d. Ориентир ширины: %.1f / %.1f / %.1f мм.',o.KolPoVisote,o.KolPoDlinne,o.KolPoShirine,widths[1],widths[2],widths[3]))
@@ -178,6 +179,9 @@ local function read_fields(dialog,force_auto)
       local allowed=tool.ToolType==Tool.END_MILL or role=='kerf' and tool.ToolType==Tool.BALL_NOSE
       if not allowed then MessageBox('Контуры: End Mill. Пропилы: End Mill или Ball Nose.');return nil end
       local diameter=tool.ToolDia*(tool.InMM and 1 or 25.4)
+      if diameter~=diameter or diameter<=0 or diameter>100 then
+        MessageBox('В Tool Database задайте диаметр фрезы больше 0 и не более 100 мм.');return nil
+      end
       if role=='profile' then o.dFreza=diameter;dialog:UpdateTextField('dFreza',tostring(diameter))
       else
         o.KerfToolDiameter=diameter;o.kerf_tool_type=tool.ToolType==Tool.BALL_NOSE and 1 or 0

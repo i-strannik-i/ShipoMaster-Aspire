@@ -64,8 +64,8 @@ function calculateLedBox(o){
     target:target,currentPerimeter:currentP,wallInset:edge,innerInset:inset,clearHeight:clearHeight,field:o.mode===9?'shirina':'dlinna'};
 }
 function ledReadNumber(id){
-  var el=document.getElementById(id),s=el?String(el.value).replace(/\s/g,'').replace(',','.') : '';
-  return s===''?NaN:Number(s);
+  var el=document.getElementById(id),s=el?String(el.value).replace(/^\s+|\s+$/g,'') : '';
+  return /^[+-]?(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(s)?Number(s.replace(',','.')):NaN;
 }
 function ledSourceSignature(){return document.getElementById('mode').selectedIndex+'|'+document.getElementById('shirina').value+'|'+document.getElementById('dlinna').value;}
 function ledSyncSizeFields(mode){
