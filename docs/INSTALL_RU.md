@@ -1,4 +1,4 @@
-# Установка ШипоМастер Aspire 1.5.9
+# Установка ШипоМастер Aspire 1.12.9
 
 ## Совместимость
 
@@ -9,7 +9,7 @@
 
 ## Обычная установка
 
-1. Скачайте `ShipoMaster_Aspire_1.5.9.vgadget` из [Releases](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases/latest), раздел **Assets**.
+1. Скачайте `ShipoMaster_Aspire_1.12.9.vgadget` из [Releases](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases/latest), раздел **Assets**.
 2. Сохраните файл с расширением `.vgadget`. Не выбирайте архив Source code для обычной установки.
 3. В Aspire откройте **Gadgets → Install New Gadget…**.
 4. Выберите файл `.vgadget` и дождитесь установки.
@@ -29,11 +29,13 @@
 C:\Users\Public\Documents\Vectric Files\Gadgets\Aspire V12.5\
 ```
 
-В результате файлы `ShipoMaster_Aspire.lua`, `ShipoMaster_Aspire.html`, `preview.js`, `cage_ui.js`, `dialog_ui.js`, папки `assets` и `__runtime` должны находиться внутри одной папки `ShipoMaster Aspire`. Исполняемый движок расположен в `__runtime\ShipoMasterEngine.exe`.
+В результате файлы `ShipoMaster_Aspire.lua`, `ShipoMaster_Aspire.html`, `preview.js`, `led_calculator.js`, `cage_ui.js`, `dialog_ui.js`, папки `assets` и `__runtime` должны находиться внутри одной папки `ShipoMaster Aspire`. Исполняемый движок расположен в `__runtime\ShipoMasterEngine.exe`.
 
 3. Перезапустите Aspire и запустите гаджет через меню Gadgets.
 
 ## Первый запуск
+
+Пошаговое описание вкладок и настроек: [руководство пользователя](USER_GUIDE_RU.md).
 
 - В **Job Setup → Thickness (Z)** задайте фактическую толщину материала.
 - Вводите размеры в миллиметрах. Значения толщины дюймового проекта пересчитываются автоматически.
@@ -48,7 +50,7 @@ C:\Users\Public\Documents\Vectric Files\Gadgets\Aspire V12.5\
 
 Кнопка **«Сохранить единый PDF»** создаёт новый каталог внутри выбранной папки. По умолчанию сохраняется один PDF на страницах A4. Можно выбрать A3/A2/A1, повернуть страницу или указать свои размеры. На рабочих листах указан масштаб каждого вида. Для его сохранения печатайте 100% без подгонки страницы; размерные числа всегда натуральные. На уменьшенной копии есть предупреждение, что масштабы относятся к исходному A4. При отключении «Только PDF» дополнительно сохраняются DXF/CSV/JSON.
 
-Двери в версии 1.5.9 не предусмотрены. Подробные настройки и ограничения описаны в [README](../README.md) и [README_RU.txt](../README_RU.txt).
+Двери в текущей конструкции не предусмотрены. Подробные настройки описаны в [руководстве пользователя](USER_GUIDE_RU.md) и [README](../README.md).
 
 ## Если не запускается
 
