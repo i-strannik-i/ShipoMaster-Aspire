@@ -31,7 +31,7 @@ sources=folder/'sources';sources.mkdir(exist_ok=True)
 for name in ('requirements.txt','gadget_updates.py','box_assembly.py','test_box_assembly.py','layout_info.py','test_layout_info.py','dialog_ui.js','test_gadget_updates.py','test_dialog_ui.js','cage_geometry.py','cage_export.py','cage_pdf.py','cage_drafting.py','test_drafting.py','cage_ui.js','test_cage.py','test_cage_ui.js','version.py','bump_version.py','geometry_worker.py','migrated_geometry.py','joint_locks.py','curved_roof.py','kerf_bending.py','cutter_checks.py','test_geometry.py','test_project_settings.py','test_cutter_checks.py','test_regressions.py','test_joint_locks.py','test_blind_kerf.py','test_engine_cli.py','test_curved_roof_fit.py','test_preview.js','render_roof_mounts.py','render_kerf_depth.py','preview.js','ShipoMaster_Aspire.html','verify_all_modes.py','package_gadget.py'):
     shutil.copy2(ROOT/name,sources/name)
 shutil.copy2(ROOT/'test_book_wall_grooves.py',sources/'test_book_wall_grooves.py')
-for name in ('test_dialog_layout.py','led_calculator.js','test_led_calculator.js','test_led_calculator.py','round_box.py','test_round_box.py','test_round_joint_locks.py','test_round_seam_relief.py'):shutil.copy2(ROOT/name,sources/name)
+for name in ('test_dialog_layout.py','led_calculator.js','test_led_calculator.js','test_led_calculator.py','round_box.py','test_round_box.py','test_round_joint_locks.py','test_round_seam_relief.py','test_round_seam_count.py'):shutil.copy2(ROOT/name,sources/name)
 shutil.copy2(ROOT/'audit_cutters.py',sources/'audit_cutters.py')
 for audit_file,label in [('all_cutters_audit.json','ALL_CUTTERS_AUDIT'),('round_cutters_audit.json','ROUND_CUTTERS_AUDIT')]:
     audit_path=ROOT/'development'/audit_file

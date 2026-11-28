@@ -23,6 +23,11 @@ for(var key in fixture){var el=document.getElementById(key);if(el){if(typeof fix
 document.getElementById('SaveSettings').click=function(){};
 Object.defineProperty(document.documentElement,'clientHeight',{get:function(){return 790;}});
 document.addEventListener('DOMContentLoaded',function(){
+ var automatic=document.getElementById('auto_joints'),jointIds=['count_mode','DlinaShipa','KolPoVisote','KolPoDlinne','KolPoShirine'];
+ automatic.checked=false;automatic.click();
+ var autoLocked=jointIds.every(function(id){return document.getElementById(id).disabled;});
+ document.getElementById('KolPoVisote').value='11';automatic.click();
+ var manualUnlocked=jointIds.every(function(id){return !document.getElementById(id).disabled;})&&document.getElementById('KolPoVisote').value==='11';
  updateDimensions();var buttons=document.getElementsByTagName('button');
  for(var i=0;i<buttons.length;i++)if(buttons[i].textContent==='Калькулятор ленты')tab('led',buttons[i]);
  var bw=document.getElementById('LedBoxWidth'),bl=document.getElementById('LedBoxLength');
@@ -61,7 +66,7 @@ document.addEventListener('DOMContentLoaded',function(){
  var result={pageBottom:page.getBoundingClientRect().bottom,dockTop:dock.getBoundingClientRect().top,
    pageHeight:page.clientHeight,scrollHeight:page.scrollHeight,viewport:window.innerHeight,
    reportedHeight:document.documentElement.clientHeight,focused:document.activeElement===input,value:input.value,
-   widthHeld:widthHeld,lengthHeld:lengthHeld,unapplied:unapplied,applied:applied,selectionHeld:selectionHeld,cutBlocked:cutBlocked,cutChosen:cutChosen,secondPairChosen:secondPairChosen,paginationWorks:paginationWorks,pairApplied:pairApplied,enterCancelled:enterCancelled,keyboardDidNotCreate:keyboardDidNotCreate,oneMouseCreated:oneMouseCreated,
+   autoLocked:autoLocked,manualUnlocked:manualUnlocked,widthHeld:widthHeld,lengthHeld:lengthHeld,unapplied:unapplied,applied:applied,selectionHeld:selectionHeld,cutBlocked:cutBlocked,cutChosen:cutChosen,secondPairChosen:secondPairChosen,paginationWorks:paginationWorks,pairApplied:pairApplied,enterCancelled:enterCancelled,keyboardDidNotCreate:keyboardDidNotCreate,oneMouseCreated:oneMouseCreated,
    result:document.getElementById('ledResult').textContent,width:document.getElementById('LedBoxWidth').value,length:document.getElementById('LedBoxLength').value};
  var report=document.createElement('pre');report.id='layoutMetrics';report.style.display='none';report.textContent=JSON.stringify(result);document.body.appendChild(report);
 },false);
@@ -81,7 +86,7 @@ document.addEventListener('DOMContentLoaded',function(){
                     self.assertAlmostEqual(m['dockTop']-m['pageBottom'],10,delta=1)
                     self.assertEqual(m['reportedHeight'],790)
                     self.assertTrue(m['focused']);self.assertEqual(m['value'],'500')
-                    for key in ('widthHeld','lengthHeld','unapplied','applied','selectionHeld','cutBlocked','cutChosen','secondPairChosen','paginationWorks','pairApplied','enterCancelled','keyboardDidNotCreate','oneMouseCreated'):self.assertTrue(m[key],key)
+                    for key in ('autoLocked','manualUnlocked','widthHeld','lengthHeld','unapplied','applied','selectionHeld','cutBlocked','cutChosen','secondPairChosen','paginationWorks','pairApplied','enterCancelled','keyboardDidNotCreate','oneMouseCreated'):self.assertTrue(m[key],key)
                     self.assertIn('1500',m['result'])
                     self.assertGreater(float(m['length']),0)
                     self.assertGreater(float(m['width']),0)

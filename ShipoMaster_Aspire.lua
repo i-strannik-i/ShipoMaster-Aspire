@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.7 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.8 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.7'
+local VERSION = '1.12.8'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local settings_saved = false
@@ -130,6 +130,13 @@ local function smart_joints(dialog,o)
       if o.mode == 4 then span = span-2*bottom end
     end
     local limit = math.min(100,math.floor((span/minimum-1)/2))
+    if o.mode>=9 and o.mode<=11 and axis[1]=='visota' then
+      local neck=math.max(2*t,2*cutter+2*gap)
+      local head=neck+2*math.max(cutter+gap,t)
+      local usable=span-2*(bottom+gap+cutter)
+      local seam_limit=math.floor((usable+1e-9)/(head+cutter+math.max(.1,2*gap)))
+      limit=math.min(limit,seam_limit)
+    end
     if limit < 1 then MessageBox('Для этих размеров не помещается соединение: увеличьте габарит или уменьшите фрезу.');return false end
     local best,score = 1,math.huge
     for count=1,limit do
@@ -271,9 +278,11 @@ local function calculate(o, export_dir, dialog)
   end
   if dialog then
     if result.round_box and o.auto_joints then
+      o.KolPoVisote=result.round_box.seam.count
+      dialog:UpdateTextField('KolPoVisote',tostring(o.KolPoVisote))
       o.KolPoShirine=result.round_box.tab_count
       dialog:UpdateTextField('KolPoShirine',tostring(o.KolPoShirine))
-      dialog:UpdateLabelField('joint_summary',string.format('По окружности: %d шипов. Размещение пропилов согласовано с соединениями и обеими фрезами.',o.KolPoShirine))
+      dialog:UpdateLabelField('joint_summary',string.format('Замков стыка по высоте: %d. Шипов по окружности: %d. Пропилы согласованы с обеими фрезами.',o.KolPoVisote,o.KolPoShirine))
     end
     local d=tonumber((tostring(o.dFreza):gsub(',','.')))
     dialog:UpdateLabelField('tool_status',d==0 and 'Диаметр 0: геометрия без проверки доступности фрезой.' or string.format('Фреза %g мм: проверка ширины пазов и сохранения перемычек пройдена.',d))

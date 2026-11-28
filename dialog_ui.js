@@ -1,3 +1,8 @@
+function syncJointInputs(){
+  var auto=document.getElementById('auto_joints');if(!auto)return;
+  var ids=['count_mode','DlinaShipa','KolPoVisote','KolPoDlinne','KolPoShirine'];
+  for(var i=0;i<ids.length;i++){var field=document.getElementById(ids[i]);if(field)field.disabled=auto.checked;}
+}
 /* ES5: Aspire uses the Windows embedded HTML dialog. */
 var aboutVersionChecked=false;
 var settingsSaveTimer=null;
@@ -74,7 +79,7 @@ function resizeDialogLayout(force){
 function showUpdateChecking(){document.getElementById('about_update_status').textContent='Проверяем новую версию на GitHub…';}
 function checkVersionOnAbout(){if(aboutVersionChecked)return;aboutVersionChecked=true;showUpdateChecking();window.setTimeout(function(){document.getElementById('CheckUpdate').click();},30);}
 function refreshUpdateButton(){var value=document.getElementById('update_available');if(value)document.getElementById('InstallUpdate').style.display=value.value==='1'?'inline-block':'none';}
-if(document.addEventListener)document.addEventListener('DOMContentLoaded',function(){resizeDialogLayout();refreshUpdateButton();},false);
+if(document.addEventListener)document.addEventListener('DOMContentLoaded',function(){resizeDialogLayout();refreshUpdateButton();syncJointInputs();},false);
 if(document.addEventListener){
   document.addEventListener('keydown',blockDialogEnter,true);
   document.addEventListener('keypress',blockDialogEnter,true);
@@ -90,4 +95,4 @@ if(document.addEventListener){
   document.addEventListener('focusout',function(){if(settingsDirty)queueSettingsSave();},false);
 }
 window.onresize=function(){resizeDialogLayout(true);};
-window.setInterval(function(){if(isNativeFieldEditing())return;resizeDialogLayout();refreshUpdateButton();},500);
+window.setInterval(function(){if(isNativeFieldEditing())return;resizeDialogLayout();refreshUpdateButton();syncJointInputs();},500);

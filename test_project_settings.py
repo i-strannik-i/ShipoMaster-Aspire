@@ -274,7 +274,7 @@ class ProjectSettingsTests(unittest.TestCase):
         self.assertTrue(l.globals().OnLuaButton_SuggestJoints(l.globals().dialog))
         fields=l.globals().fields
         self.assertGreaterEqual(int(fields.KolPoShirine),3)
-        r=build(dict(mode=9,count_mode=1,dMaterial=9,dFreza=4,KolPoShirine=int(fields.KolPoShirine)))
+        r=build(dict(mode=9,count_mode=1,dMaterial=9,dFreza=4,KolPoVisote=int(fields.KolPoVisote),KolPoShirine=int(fields.KolPoShirine)))
         self.assertEqual(len(r['parts']),3)
 
     def test_oval_modes_suggest_joints_from_both_dimensions(self):
@@ -283,7 +283,7 @@ class ProjectSettingsTests(unittest.TestCase):
             l.globals().lists.mode=name;l.globals().fields.shirina='200';l.globals().fields.dlinna='300'
             self.assertTrue(l.globals().OnLuaButton_SuggestJoints(l.globals().dialog))
             n=int(l.globals().fields.KolPoShirine)
-            r=build(dict(mode=mode,shirina=200,dlinna=300,count_mode=1,KolPoShirine=n))
+            r=build(dict(mode=mode,shirina=200,dlinna=300,count_mode=1,KolPoVisote=int(l.globals().fields.KolPoVisote),KolPoShirine=n))
             self.assertEqual(len(r['parts']),3)
 
     def test_new_modes_restore_without_clamping_to_old_mode(self):

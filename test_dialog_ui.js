@@ -83,3 +83,13 @@ for(const action of ['Create','CageCreate','BoxAssembly']){
 assert.equal(mouseRuns,3);
 saveContext.armMouseAction({which:3,button:2},'Create');saveContext.runMouseAction({},'Create');assert.equal(mouseRuns,3);
 console.log('Enter/numpad Enter cancelled; typing preserved; keyboard and unarmed clicks blocked; left mouse actions execute once.');
+
+// Auto mode displays values but protects them from manual edits; disabling
+// auto restores editing without overwriting any calculated field value.
+nodes.auto_joints={checked:true};
+for(const id of ['count_mode','DlinaShipa','KolPoVisote','KolPoDlinne','KolPoShirine'])nodes[id]={value:'11'};
+context.syncJointInputs();
+for(const id of ['count_mode','DlinaShipa','KolPoVisote','KolPoDlinne','KolPoShirine'])assert.equal(nodes[id].disabled,true);
+nodes.auto_joints.checked=false;context.syncJointInputs();
+for(const id of ['count_mode','DlinaShipa','KolPoVisote','KolPoDlinne','KolPoShirine']){assert.equal(nodes[id].disabled,false);assert.equal(nodes[id].value,'11');}
+console.log('Automatic joint counts lock manual controls; manual mode restores editing.');

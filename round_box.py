@@ -52,6 +52,24 @@ def seam_dimensions(thickness,cutter,gap):
                 land=depth+max(2*thickness,2*cutter))
 
 
+def seam_joint_plan(height,bottom,thickness,cutter,gap,requested=3,automatic=True):
+    dimensions=seam_dimensions(thickness,cutter,gap)
+    low=bottom+gap+cutter;high=height-bottom-gap-cutter
+    minimum_pitch=dimensions['head']+cutter+max(.1,2*gap)
+    maximum=min(100,int((high-low+1e-9)/minimum_pitch))
+    if maximum<1:
+        raise CutterFitError(['Не хватает высоты для замка стыка. Увеличьте высоту или уменьшите фрезу.'])
+    if automatic:
+        minimum=max(thickness,2*cutter+2*gap);target=max(2*thickness,3*cutter+2*gap)
+        limit=min(maximum,int((height/minimum-1)/2))
+        count=min(range(1,max(1,limit)+1),key=lambda n:abs(height/(2*n+1)-target))
+    else:
+        count=int(requested)
+        if not 1<=count<=maximum:
+            raise CutterFitError([f'По высоте задано {count} замков стыка; при высоте {height:g} мм помещается не более {maximum}. Уменьшите количество по высоте, увеличьте высоту или уменьшите фрезу.'])
+    return dict(count=count,maximum=maximum,minimum_pitch=minimum_pitch,low=low,high=high,automatic=automatic)
+
+
 def seam_relief_paths(wall,positions,length,height,end_depth,seam,diameter,margin,panel_guard,*,root_width=None,protect_ends=True):
     """Blind passes behind projecting heads; keep receiver land and roots intact."""
     radius=diameter/2
@@ -119,13 +137,14 @@ class BendPath:
         return p,tangent,normal,offset
 
 
-def puzzle_seam(wall,length,low,high,thickness,cutter,gap):
+def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
     """Rounded T heads engage in-plane; assembly is through the sheet thickness."""
     dimensions=seam_dimensions(thickness,cutter,gap)
     radius,neck,head,head_depth,depth=[dimensions[k] for k in ('radius','neck','head','head_depth','depth')]
-    minimum_pitch=head+2*cutter+2*gap
-    count=min(3,int((high-low)/minimum_pitch))
-    if count<1 or length<6*depth:
+    minimum_pitch=head+cutter+max(.1,2*gap)
+    maximum=min(100,int((high-low+1e-9)/minimum_pitch))
+    if count is None:count=maximum
+    if not 1<=count<=maximum or length<6*depth:
         raise CutterFitError(['Не хватает места для широких замков стыка. Увеличьте высоту/размер коробки или уменьшите фрезу.'])
     centres=[low+(i+.5)*(high-low)/count for i in range(count)]
     tongues=[];receivers=[]
@@ -193,6 +212,8 @@ def build_round_box(o):
             f'Поле «Прибавка к пазу с каждой стороны»: сейчас {mm(gap)} мм; задайте не менее {mm(minimum)} мм.',
             'Это минимальная прибавка для прохода инструмента; посадку проверьте на пробной паре.'])
     count=o['KolPoShirine'] if o['count_mode']==1 else max(3,round(C/(2*o['DlinaShipa'])))
+    seam_plan=seam_joint_plan(H,bt,t,cutter,gap,o['KolPoVisote'],
+        o['count_mode']==0 or str(o.get('auto_joints',False)).lower()=='true')
     if not 3<=count<=100:raise ValueError('Для круглой коробки нужно от 3 до 100 шипов по окружности.')
     if kerf and (o['count_mode']==0 or str(o.get('auto_joints',False)).lower()=='true'):
         # The automatic joint count must fit BOTH tools, rather than choosing
@@ -274,8 +295,9 @@ def build_round_box(o):
             slots.append(slot)
     # End-panel edge notches also occupy the top/bottom bands when the
     # closed-mortise option is off. Keep all locking heads clear of both.
-    seam_low=bt+gap+cutter;seam_high=H-bt-gap-cutter
-    wall,seam=puzzle_seam(wall,C,seam_low,seam_high,t,cutter,gap)
+    seam_low=seam_plan['low'];seam_high=seam_plan['high']
+    wall,seam=puzzle_seam(wall,C,seam_low,seam_high,t,cutter,gap,count=seam_plan['count'])
+    seam.update(maximum_count=seam_plan['maximum'],minimum_pitch=seam_plan['minimum_pitch'],automatic=seam_plan['automatic'])
     seam['on_straight']=mode==11 and abs(D-L)>1e-6
     wall=wall.difference(unary_union(slots))
     if wall.geom_type!='Polygon' or not wall.is_valid:raise ValueError('Стенка разделилась: измените размеры или фрезу.')
@@ -396,7 +418,7 @@ def build_round_box(o):
         locks_in_part=(2*count if role!='wall' else 0) if closed else (4*count if role=='wall' else 0)
         parts.append(dict(name=f'{index+1:03d}_{role}',role=role,thickness=thickness,origin=[dx,dy],contours=contours,area=g.area,joint_lock_count=locks_in_part if press_locks else 0))
         cursor+=x1-x0+10
-    o=dict(o,dlinna=L,roof_cut_type=pattern,KolPoShirine=count)
+    o=dict(o,dlinna=L,roof_cut_type=pattern,KolPoShirine=count,KolPoVisote=seam['count'])
     return dict(ok=True,version=VERSION,options=o,parts=parts,roof=None,
                 round_box=dict(diameter=D if not oval else None,width=D,length=L,shape='ellipse' if mode==10 else 'stadium' if mode==11 else 'circle',
                                inner_radius=r if not oval else None,minimum_inner_radius=r,neutral_offset=edge_inset+outer_inset,

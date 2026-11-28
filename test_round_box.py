@@ -186,7 +186,7 @@ class RoundBoxTests(unittest.TestCase):
             self.assertEqual(len(tongues.geoms),seam['count'])
             self.assertGreaterEqual(seam['depth'],9)
             self.assertGreaterEqual(seam['neck'],6)
-            self.assertLessEqual(seam['count'],3)
+            self.assertEqual(seam['count'],5)
             machined=wall.buffer(1.5,quad_segs=64).buffer(-1.5,quad_segs=64)
             for y in seam['centres']:
                 head_region=box(-seam['depth']-2,y-seam['head']/2-2,2,y+seam['head']/2+2)
