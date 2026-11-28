@@ -8,6 +8,38 @@ EDGE=Path(r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
 
 @unittest.skipUnless(EDGE.exists(),'Microsoft Edge is needed for layout rendering')
 class DialogLayoutTests(unittest.TestCase):
+    def test_delayed_background_offer_is_visible_without_opening_about(self):
+        source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8')
+        source=source.replace('<head>','<head><base href="'+ROOT.as_uri()+'/">',1)
+        fixture='''<script>
+document.hasFocus=function(){return true;};
+var updateStarts=0,updatePolls=0,pollsWhileTyping=0,earlyStarts=-1,readyForUpdate=false,firstStart=0,fixtureStart=performance.now();
+document.getElementById('mode').add(new Option('Простой','0'));
+document.getElementById('CheckUpdate').addEventListener('click',function(){updateStarts++;firstStart=performance.now()-fixtureStart;document.getElementById('update_check_state').value='pending';});
+document.getElementById('PollUpdateCheck').addEventListener('click',function(){
+ updatePolls++;if(document.activeElement.id==='shirina')pollsWhileTyping++;
+ if(readyForUpdate){document.getElementById('update_check_state').value='done';document.getElementById('update_available').value='1';document.getElementById('about_update_status').textContent='Доступна версия 99.0.0. Нажмите «Обновить».';}
+});
+window.setTimeout(function(){earlyStarts=updateStarts;},2900);
+window.setTimeout(function(){var input=document.getElementById('shirina');input.value='300';input.focus();},3400);
+window.setTimeout(function(){document.getElementById('shirina').blur();readyForUpdate=true;},5500);
+window.setTimeout(function(){
+ var r={starts:updateStarts,polls:updatePolls,early:earlyStarts,first:firstStart,whileTyping:pollsWhileTyping,value:document.getElementById('shirina').value,visible:document.getElementById('startupUpdateNotice').style.display,message:document.getElementById('startupUpdateMessage').textContent,aboutOpen:document.getElementById('about').className.indexOf('shown')>=0};
+ var report=document.createElement('pre');report.id='asyncMetrics';report.style.display='none';report.textContent=JSON.stringify(r);document.body.appendChild(report);
+},6800);
+</script>'''
+        out=ROOT/'output/Async_Update';out.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);page=folder/'startup.html';page.write_text(source.replace('</body>',fixture+'</body>'),encoding='utf-8')
+            result=subprocess.run([str(EDGE),'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
+                '--user-data-dir='+str(folder/'profile'),'--window-size=1000,900','--virtual-time-budget=7200',
+                '--screenshot='+str(out/'startup_offer.png'),'--dump-dom',page.as_uri()],capture_output=True,text=True,encoding='utf-8',check=True,timeout=40)
+            match=re.search(r'<pre id="asyncMetrics"[^>]*>(.*?)</pre>',result.stdout,re.S)
+            self.assertIsNotNone(match,result.stderr[-1000:]);m=json.loads(html.unescape(match[1]))
+            self.assertEqual(m['starts'],1);self.assertEqual(m['early'],0);self.assertGreaterEqual(m['first'],3000)
+            self.assertGreater(m['polls'],0);self.assertEqual(m['whileTyping'],0);self.assertEqual(m['value'],'300')
+            self.assertEqual(m['visible'],'block');self.assertIn('99.0.0',m['message']);self.assertFalse(m['aboutOpen'])
+
     def test_pages_fill_resized_window_with_stale_viewport_and_focused_input(self):
         source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8')
         source=source.replace('<head>','<head><base href="'+ROOT.as_uri()+'/">',1)

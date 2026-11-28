@@ -40,6 +40,8 @@ class UpdateTests(unittest.TestCase):
   l.execute("os.execute=function() end;loadfile=function() return function() return {ok=true,available=true,message='New release'} end end")
   before=l.globals().fields.CageWidth
   l.globals().OnLuaButton_CheckUpdate(l.globals().dialog)
+  self.assertEqual(l.globals().fields.update_check_state,'pending')
+  l.globals().OnLuaButton_PollUpdateCheck(l.globals().dialog)
   self.assertEqual(l.globals().labels.about_update_status,'New release');self.assertEqual(l.globals().fields.update_available,'1')
   l.globals().OnLuaButton_InstallUpdate(l.globals().dialog)
   self.assertEqual(l.globals().fields.update_available,'0');self.assertEqual(l.globals().fields.CageWidth,before)

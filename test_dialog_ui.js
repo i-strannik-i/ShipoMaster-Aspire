@@ -93,3 +93,22 @@ for(const id of ['count_mode','DlinaShipa','KolPoVisote','KolPoDlinne','KolPoShi
 nodes.auto_joints.checked=false;context.syncJointInputs();
 for(const id of ['count_mode','DlinaShipa','KolPoVisote','KolPoDlinne','KolPoShirine']){assert.equal(nodes[id].disabled,false);assert.equal(nodes[id].value,'11');}
 console.log('Automatic joint counts lock manual controls; manual mode restores editing.');
+
+// Startup never checks synchronously; local polling waits while typing or
+// while the native Tool Database owns focus. The offer is visible outside About.
+const autoNodes={...nodes,auto_joints:{checked:false},update_available:{value:'0'},update_check_state:{value:'idle'},startupUpdateNotice:{style:{}},startupUpdateMessage:{},InstallUpdate:{style:{}},about_update_status:{textContent:''}};
+const autoEvents={},autoTimers=new Map();let autoTime=0,autoTimerId=0,autoStarts=0,autoPolls=0,autoFocused=true,autoResult=null;
+const autoDoc={...document,activeElement:{tagName:'BODY'},hasFocus(){return autoFocused},getElementById(id){return autoNodes[id]},addEventListener(name,fn){autoEvents[name]=fn}};
+const autoWindow={setInterval(){},setTimeout(fn,delay){autoTimers.set(++autoTimerId,{fn,due:autoTime+delay});return autoTimerId},clearTimeout(id){autoTimers.delete(id)}};
+const autoContext=vm.createContext({document:autoDoc,window:autoWindow});vm.runInContext(fs.readFileSync('dialog_ui.js','utf8'),autoContext);
+autoNodes.CheckUpdate={click(){autoStarts++;autoContext.showUpdateChecking();autoNodes.update_check_state.value='pending';}};
+autoNodes.PollUpdateCheck={click(){autoPolls++;if(autoResult){autoNodes.update_check_state.value='done';autoNodes.update_available.value=autoResult.available?'1':'0';autoNodes.about_update_status.textContent=autoResult.message;}}};
+function advanceAuto(ms){const end=autoTime+ms;let guard=0;while(true){const next=[...autoTimers].filter(([,t])=>t.due<=end).sort((a,b)=>a[1].due-b[1].due)[0];if(!next)break;assert.ok(++guard<100);autoTime=next[1].due;autoTimers.delete(next[0]);next[1].fn();}autoTime=end;}
+autoEvents.DOMContentLoaded();assert.equal(autoStarts,0);advanceAuto(2999);assert.equal(autoStarts,0);advanceAuto(31);assert.equal(autoStarts,1);
+autoDoc.activeElement={tagName:'INPUT',type:'text',value:'300'};advanceAuto(2000);assert.equal(autoPolls,0);assert.equal(autoDoc.activeElement.value,'300');
+autoDoc.activeElement={tagName:'BODY'};autoFocused=false;advanceAuto(1000);assert.equal(autoPolls,0);
+autoFocused=true;autoResult={available:true,message:'Доступна версия 9.0.0'};advanceAuto(1000);assert.equal(autoPolls,1);assert.equal(autoNodes.startupUpdateNotice.style.display,'block');assert.ok(autoNodes.startupUpdateMessage.textContent.includes('9.0.0'));
+autoContext.checkVersionOnAbout();assert.equal(autoStarts,1);
+autoNodes.CheckUpdate.click();autoResult={available:false,message:'Нет Интернета. Повторите проверку.'};advanceAuto(1000);assert.equal(autoNodes.startupUpdateNotice.style.display,'none');
+assert.equal(autoContext.settingsDirty,false);assert.ok(html.includes('id="startupUpdateNotice"'));assert.ok(html.includes('id="PollUpdateCheck"'));
+console.log('Delayed async update: no startup wait, one worker, focus-safe polling, global offer, offline retry; no autosave loop.');

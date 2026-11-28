@@ -1,10 +1,11 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.10 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.11 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.10'
+local VERSION = '1.12.11'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
+local update_pending = nil
 local settings_saved = false
 local tool_picker_ready = false
 local number_defaults = {
@@ -575,11 +576,71 @@ function OnLuaButton_CageExport(dialog)
   return true
 end
 
+local function cleanup_update()
+  if not update_pending then return end
+  for _,name in ipairs({update_pending.request,update_pending.output,update_pending.output:gsub('%.lua$','.json'),update_pending.output:gsub('%.lua$','.log'),update_pending.launcher}) do os.remove(name) end
+  update_pending=nil
+end
+local function update_launcher_text(text)
+  -- Windows Script Host reads UTF-16 scripts reliably, including paths
+  -- with Cyrillic characters and supplementary Unicode code points.
+  local bytes={'\255\254'};local i=1
+  local function unit(n) bytes[#bytes+1]=string.char(n%256,math.floor(n/256)) end
+  while i<=#text do
+    local first=text:byte(i);local size=first<128 and 1 or first<224 and 2 or first<240 and 3 or 4
+    local cp=first%(size==1 and 128 or size==2 and 32 or size==3 and 16 or 8)
+    for j=1,size-1 do cp=cp*64+text:byte(i+j)%64 end
+    if cp<65536 then unit(cp) else cp=cp-65536;unit(55296+math.floor(cp/1024));unit(56320+cp%1024) end
+    i=i+size
+  end
+  return table.concat(bytes)
+end
 function OnLuaButton_CheckUpdate(dialog)
-  local result=calculate({task='update_check'},nil,nil)
-  if result then
-    dialog:UpdateLabelField('about_update_status',result.message)
-    dialog:UpdateTextField('update_available',result.available and '1' or '0')
+  if update_pending then return true end
+  local request=os.tmpname();local output=request..'.lua';local launcher=request..'.vbs'
+  local file=io.open(request,'w')
+  if not file then
+    dialog:UpdateTextField('update_check_state','error')
+    dialog:UpdateLabelField('about_update_status','Не удалось начать проверку. Нажмите «Проверить сейчас» ещё раз.')
+    return true
+  end
+  file:write('task=update_check\n');file:close()
+  update_pending={request=request,output=output,launcher=launcher,started=os.time()}
+  local command='"'..script_dir..'\\__runtime\\ShipoMasterEngine.exe" "'..request..'" "'..output..'"'
+  file=io.open(launcher,'wb')
+  if not file then
+    cleanup_update();dialog:UpdateTextField('update_check_state','error')
+    dialog:UpdateLabelField('about_update_status','Не удалось запустить фоновую проверку. Нажмите «Проверить сейчас» ещё раз.');return true
+  end
+  -- WScript only launches the windowless worker and exits; it never waits
+  -- for the network request. All parameters are quoted file paths.
+  file:write(update_launcher_text('CreateObject("WScript.Shell").Run "'..command:gsub('"','""')..'", 0, False\r\n'));file:close()
+  dialog:UpdateTextField('update_check_state','pending')
+  dialog:UpdateTextField('update_available','0')
+  local launched,launch_kind,launch_code=os.execute('wscript.exe //B //Nologo "'..launcher..'"')
+  os.remove(launcher)
+  if launched==false or type(launched)=='number' and launched~=0 or launch_code and launch_code~=0 then
+    cleanup_update();dialog:UpdateTextField('update_check_state','error')
+    dialog:UpdateLabelField('about_update_status','Не удалось запустить фоновую проверку. Нажмите «Проверить сейчас» ещё раз.')
+  end
+  return true
+end
+function OnLuaButton_PollUpdateCheck(dialog)
+  if not update_pending then return true end
+  local loader=loadfile(update_pending.output)
+  if loader then
+    local success,result=pcall(loader)
+    if success and type(result)=='table' and result.ok and type(result.message)=='string' then
+      dialog:UpdateLabelField('about_update_status',result.message)
+      dialog:UpdateTextField('update_available',result.available and '1' or '0')
+      dialog:UpdateTextField('update_check_state','done')
+      cleanup_update();return true
+    end
+  end
+  if os.time()-update_pending.started>=45 then
+    cleanup_update()
+    dialog:UpdateTextField('update_check_state','error')
+    dialog:UpdateLabelField('about_update_status','Не удалось проверить обновления. Проверьте Интернет и нажмите «Проверить сейчас».')
   end
   return true
 end
@@ -598,6 +659,7 @@ function OnLuaButton_Export(dialog)
 end
 
 function main(path)
+  cleanup_update()
   tool_picker_ready=false
   script_dir = path
   if GetAppVersion() < 12 then MessageBox('Для этой версии гаджета нужен Aspire 12 или новее.');return false end
@@ -654,7 +716,8 @@ function main(path)
   dialog:AddDirectoryPicker('ChooseCageExport','cage_export_dir',true)
   dialog:AddLabelField('cage_status','Задайте параметры клетки. Крепление: наружные плоские угловые накладки.')
   dialog:AddTextField('update_available','0')
-  dialog:AddLabelField('about_update_status','При открытии About автоматически проверяется новая версия.')
+  dialog:AddTextField('update_check_state','idle')
+  dialog:AddLabelField('about_update_status','Проверка обновлений начнётся в фоне после открытия окна.')
   dialog:AddTextField('export_dir','')
   dialog:AddDirectoryPicker('ChooseExport','export_dir',true)
   dialog:AddLabelField('status','Задайте размеры и нажмите «Создать в Aspire». Все размеры — в мм.')
@@ -664,6 +727,7 @@ function main(path)
   settings_saved=false
   tool_picker_ready=true
   local accepted=dialog:ShowDialog()
+  cleanup_update()
   -- A Cancel/title-X may discard HTML values: preserve an already saved snapshot.
   if accepted or not settings_saved then OnLuaButton_SaveSettings(dialog) end
   return true

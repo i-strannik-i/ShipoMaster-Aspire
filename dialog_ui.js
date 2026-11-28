@@ -5,6 +5,7 @@ function syncJointInputs(){
 }
 /* ES5: Aspire uses the Windows embedded HTML dialog. */
 var aboutVersionChecked=false;
+var updatePollTimer=null;
 var settingsSaveTimer=null;
 var settingsDirty=false;
 var armedMouseAction=null;
@@ -42,7 +43,7 @@ function isNativeFieldEditing(){
   return tag==='select'||tag==='textarea'||tag==='input'&&(type==='text'||type==='number'||type==='search');
 }
 function queueSettingsSave(event){
-  if(event&&event.target&&event.target.id==='SaveSettings')return;
+  if(event&&event.target&&/^(SaveSettings|CheckUpdate|PollUpdateCheck|InstallUpdate)$/.test(event.target.id))return;
   if(event&&event.type==='click'){
     var target=event.target;
     while(target&&String(target.tagName).toLowerCase()!=='button')target=target.parentNode;
@@ -76,10 +77,47 @@ function resizeDialogLayout(force){
     if(pages[i].style.height!=='auto')pages[i].style.height='auto';
   }
 }
-function showUpdateChecking(){document.getElementById('about_update_status').textContent='Проверяем новую версию на GitHub…';}
-function checkVersionOnAbout(){if(aboutVersionChecked)return;aboutVersionChecked=true;showUpdateChecking();window.setTimeout(function(){document.getElementById('CheckUpdate').click();},30);}
-function refreshUpdateButton(){var value=document.getElementById('update_available');if(value)document.getElementById('InstallUpdate').style.display=value.value==='1'?'inline-block':'none';}
-if(document.addEventListener)document.addEventListener('DOMContentLoaded',function(){resizeDialogLayout();refreshUpdateButton();syncJointInputs();},false);
+function updateCallbackSafe(){return !isNativeFieldEditing()&&(!document.hasFocus||document.hasFocus());}
+function pollUpdateProgress(){
+  updatePollTimer=null;
+  var state=document.getElementById('update_check_state'),button=document.getElementById('PollUpdateCheck');
+  if(!state||!button)return;
+  if(!updateCallbackSafe()){updatePollTimer=window.setTimeout(pollUpdateProgress,1000);return;}
+  if(state.value==='pending'||state.value==='idle')button.click();
+  refreshUpdateButton();
+  if(state.value==='pending'||state.value==='idle')updatePollTimer=window.setTimeout(pollUpdateProgress,1000);
+}
+function showUpdateChecking(){
+  aboutVersionChecked=true;
+  var available=document.getElementById('update_available');if(available)available.value='0';
+  refreshUpdateButton();
+  document.getElementById('about_update_status').textContent='Проверяем новую версию на GitHub в фоне…';
+  if(updatePollTimer===null)updatePollTimer=window.setTimeout(pollUpdateProgress,1000);
+}
+function checkVersionOnAbout(){
+  if(aboutVersionChecked)return;
+  if(!updateCallbackSafe()){window.setTimeout(checkVersionOnAbout,1000);return;}
+  aboutVersionChecked=true;
+  window.setTimeout(function(){
+    if(!updateCallbackSafe()){aboutVersionChecked=false;window.setTimeout(checkVersionOnAbout,1000);return;}
+    document.getElementById('CheckUpdate').click();
+  },30);
+}
+function refreshUpdateButton(){
+  var value=document.getElementById('update_available');if(!value)return;
+  var available=value.value==='1',notice=document.getElementById('startupUpdateNotice');
+  document.getElementById('InstallUpdate').style.display=available?'inline-block':'none';
+  if(notice){
+    var changed=notice.style.display!==(available?'block':'none');
+    notice.style.display=available?'block':'none';
+    document.getElementById('startupUpdateMessage').textContent=available?document.getElementById('about_update_status').textContent:'';
+    if(changed)resizeDialogLayout();
+  }
+}
+if(document.addEventListener)document.addEventListener('DOMContentLoaded',function(){
+  resizeDialogLayout();refreshUpdateButton();syncJointInputs();
+  window.setTimeout(checkVersionOnAbout,3000);
+},false);
 if(document.addEventListener){
   document.addEventListener('keydown',blockDialogEnter,true);
   document.addEventListener('keypress',blockDialogEnter,true);
