@@ -8,6 +8,35 @@ EDGE=Path(r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
 
 @unittest.skipUnless(EDGE.exists(),'Microsoft Edge is needed for layout rendering')
 class DialogLayoutTests(unittest.TestCase):
+    def test_kerf_tool_name_replaces_manual_diameter_and_hint_is_visible(self):
+        source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8').replace('<head>','<head><base href="'+ROOT.as_uri()+'/">',1)
+        config=DEFAULTS|dict(mode=9,shirina=300,dlinna=300,visota=200,dMaterial=4,DMaterialDna=4,dFreza=4,
+            Zazor=.05,SmeshenieDno=5,bottom_in_grooves=True,roof_cut_type=2,auto_joints=True,
+            KerfToolDiameter=8,kerf_tool_type=1,KerfRemaining=1,kerf_auto_remaining=False,kerf_same_tool=False)
+        fixture='''<script>
+var values=%s;
+document.getElementById('mode').add(new Option('Круглая коробка','9'));
+document.getElementById('count_mode').add(new Option('По количеству пазов','1'));
+for(var key in values){var field=document.getElementById(key);if(field){if(typeof values[key]==='boolean')field.checked=values[key];else field.value=values[key];}}
+document.getElementById('KerfToolName').textContent='Ball Nose (8 mm)';
+document.addEventListener('DOMContentLoaded',function(){
+ var tabs=document.getElementsByTagName('button');for(var i=0;i<tabs.length;i++)if(tabs[i].textContent==='Прорези')tab('hinges',tabs[i]);
+ var count=0;document.getElementById('CheckKerfTool').onclick=function(){count++;document.getElementById('kerf_tool_hint').textContent='Проверенные пары:\\nКонтуры End Mill Ø3 + пропилы Ball Nose Ø6 мм.';};document.getElementById('CheckKerfTool').click();
+ var diameter=document.getElementById('KerfToolDiameter'),r={hidden:diameter.getBoundingClientRect().width===0,readonly:diameter.readOnly,name:document.getElementById('KerfToolName').textContent,hint:document.getElementById('kerf_tool_hint').textContent,calls:count};
+ var report=document.createElement('pre');report.id='kerfToolMetrics';report.style.display='none';report.textContent=JSON.stringify(r);document.body.appendChild(report);
+});
+</script>'''%json.dumps(config,ensure_ascii=False)
+        out=ROOT/'output/Kerf_Tool_Hints';out.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);page=folder/'tools.html';page.write_text(source.replace('</body>',fixture+'</body>'),encoding='utf-8')
+            result=subprocess.run([str(EDGE),'--headless','--disable-gpu','--no-first-run','--disable-background-networking',
+                '--user-data-dir='+str(folder/'profile'),'--window-size=1000,1050','--virtual-time-budget=1200',
+                '--screenshot='+str(out/'tools.png'),'--dump-dom',page.as_uri()],capture_output=True,text=True,encoding='utf-8',check=True,timeout=40)
+            match=re.search(r'<pre id="kerfToolMetrics"[^>]*>(.*?)</pre>',result.stdout,re.S)
+            self.assertIsNotNone(match,result.stderr[-1000:]);m=json.loads(html.unescape(match[1]))
+            self.assertTrue(m['hidden']);self.assertTrue(m['readonly']);self.assertEqual(m['calls'],1)
+            self.assertIn('8 mm',m['name']);self.assertIn('Ball Nose Ø6',m['hint'])
+
     def test_delayed_background_offer_is_visible_without_opening_about(self):
         source=(ROOT/'ShipoMaster_Aspire.html').read_text(encoding='utf-8')
         source=source.replace('<head>','<head><base href="'+ROOT.as_uri()+'/">',1)

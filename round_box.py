@@ -172,7 +172,7 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
                      centres=centres,land=land,assembly='through_thickness_then_end_panels')
 
 
-def build_round_box(o):
+def build_round_box(o,*,planning_only=False):
     D,H,t,bt=o['shirina'],o['visota'],o['dMaterial'],o['DMaterialDna']
     mode=o['mode'];L=D if mode==9 else o['dlinna'];oval=mode in (10,11)
     gap,cutter=o['Zazor'],o['dFreza'];closed=o['bottom_in_grooves']
@@ -280,6 +280,8 @@ def build_round_box(o):
                   aligned_to='panel_joint_pitch',subdivisions_per_joint=subdivisions,
                   positions=positions,root_clearance=o['KerfMinWeb'],root_intrusion=root_intrusion)
 
+    if planning_only:
+        return dict(tab_count=count,seam_count=seam_plan['count'],kerf=kerf,developed_length=C)
     press_locks=o['joint_locks'];wall_lock_contacts=[]
     slots=[];wall_low=bt if closed else 0;wall_high=H-bt if closed else H
     wall=box(0,wall_low,C,wall_high)

@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.12.11.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.12.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -358,6 +358,34 @@ def _build(options):
                 width=bounds[2]-bounds[0]+20,height=bounds[3]-bounds[1]+20,
                 thickness=max(part['thickness'] for part in parts))
 
+def suggest_kerf_tools(opts,limit=2):
+    """Keep all dimensions/fit settings; verify each proposed tool pair fully."""
+    selected=opts['KerfToolDiameter'] or opts['dFreza']
+    shape=opts['kerf_tool_type'];profile=opts['dFreza']
+    shapes=(shape,1-shape)
+    profiles=[profile]+sorted((d for d in TOOLS if d<profile),reverse=True)
+    for outline_tool in profiles:
+        found=[]
+        for tool_shape in shapes:
+            diameters=(6,8,10) if tool_shape else (2,3,4,6)
+            diameters=sorted(diameters,key=lambda d:(not (tool_shape==0 and d==outline_tool),abs(d-selected),d))
+            for diameter in diameters:
+                if outline_tool==profile and diameter==selected and tool_shape==shape:continue
+                candidate=opts|dict(dFreza=outline_tool,KerfToolDiameter=diameter,kerf_tool_type=tool_shape)
+                try:
+                    if opts['mode']>=9:
+                        from round_box import build_round_box
+                        build_round_box(candidate,planning_only=True)
+                    _build(candidate)
+                except ValueError:continue
+                name='Ball Nose' if tool_shape else 'End Mill'
+                found.append(dict(profile_diameter=outline_tool,kerf_diameter=diameter,kerf_type=tool_shape,
+                    label=f'Контуры End Mill Ø{outline_tool:g} + пропилы {name} Ø{diameter:g}',verified=True))
+                if len(found)>=limit:return found
+        if found:return found
+    return []
+
+
 def build(options):
     if str(options.get('task','')).lower()=='cage':
         from cage_geometry import build_cage
@@ -365,8 +393,16 @@ def build(options):
     opts=normalize(options)
     try:return _build(opts)
     except CutterFitError as error:
-        if error.role=='kerf' and opts['KerfToolDiameter']:
-            raise CutterFitError([f"Фреза пропилов Ø{opts['KerfToolDiameter']:g} мм.",*error.issues],role='kerf') from error
+        if error.role=='kerf':
+            suggestions=suggest_kerf_tools(opts)
+            issues=['Фреза пропилов не подходит при выбранных параметрах.']
+            if suggestions:
+                if suggestions[0]['profile_diameter']!=opts['dFreza']:
+                    issues.append(f"Для контурной Ø{opts['dFreza']:g} среди проверяемых фрез замены нет. Подойдут пары:")
+                else:issues.append('Проверенные варианты без замены контурной фрезы:')
+                issues.extend(item['label']+' мм.' for item in suggestions)
+            else:issues.append('Подходящей пары фрез для этих параметров не найдено. Измените допуск, размеры или ручное количество соединений.')
+            raise CutterFitError([*issues,*error.issues],role='kerf',kerf_suggestions=suggestions) from error
         diameter=opts['dFreza'];alternatives=[]
         for tool in TOOLS:
             if tool==diameter:continue
@@ -453,7 +489,7 @@ def main():
         output.with_suffix('.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
     except Exception as e:
         result={'ok':False,'error':str(e)}
-        if isinstance(e,CutterFitError):result.update(kind='cutter',cutter_options=e.alternatives)
+        if isinstance(e,CutterFitError):result.update(kind='cutter',cutter_options=e.alternatives,cutter_role=e.role,kerf_options=e.kerf_suggestions)
         output.with_suffix('.log').write_text(traceback.format_exc(),encoding='utf-8')
     output.with_suffix('.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
     output.write_text('return '+lua(result),encoding='utf-8')

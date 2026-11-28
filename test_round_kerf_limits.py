@@ -46,7 +46,7 @@ class RoundKerfLimitTests(unittest.TestCase):
         with self.assertRaises(CutterFitError) as caught:
             build(options(KerfToolDiameter=8,kerf_tool_type=1))
         self.assertEqual(caught.exception.role,'kerf')
-        self.assertIn('огранк',str(caught.exception))
+        self.assertIn('огранк','\n'.join(caught.exception.issues))
         r=build(options(KerfToolDiameter=8,kerf_tool_type=1,KerfTolerance=.3));verify(r)
         k=r['round_box']['kerf'];self.assertEqual(r['round_box']['tab_count'],49)
         self.assertEqual(k['main_cut_count'],46);self.assertEqual(k['seam_cut_count'],2)

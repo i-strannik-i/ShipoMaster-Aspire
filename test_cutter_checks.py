@@ -49,6 +49,7 @@ class CutterChecksTests(unittest.TestCase):
     def test_6mm_merges_5mm_flex_spacing_recommend_primary_4(self):
         message=self.rejection({'mode':6,'dFreza':6},[2,3,4])
         self.assertIn('5.00 мм',message)
+        self.assertIn('End Mill Ø4 мм',message)
         self.assertIn('Tool Database',message)
 
     def test_narrower_spacing_requires_smaller_tool(self):

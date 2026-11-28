@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.11 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.12 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.11'
+local VERSION = '1.12.12'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local update_pending = nil
@@ -239,13 +239,14 @@ local function tool_selected(dialog,role)
   if role=='kerf' then dialog:UpdateCheckBox('kerf_same_tool',false) end
   tool.ToolDBId:SaveDefaults('ShipoMasterAspire_1',role..'_tool_')
   local o=read_fields(dialog)
+  dialog:UpdateLabelField('kerf_tool_hint','Инструмент изменён. Нажмите «Проверить и подобрать фрезы».')
   if o then save_fields(o);settings_saved=true end
   return true
 end
 function OnToolPicker_ProfileToolPicker(dialog) return tool_selected(dialog,'profile') end
 function OnToolPicker_KerfToolPicker(dialog) return tool_selected(dialog,'kerf') end
 
-local function calculate(o, export_dir, dialog)
+local function calculate(o, export_dir, dialog, quiet_errors)
   -- All numeric inputs are in a data file; none is interpolated into a command.
   if o.task~='update_check' and o.task~='update_download' then
     local job=VectricJob()
@@ -274,7 +275,10 @@ local function calculate(o, export_dir, dialog)
   os.remove(request .. '.json')
   if not success or not result.ok then
     if dialog and success then dialog:UpdateLabelField('tool_status',result.error) end
-    MessageBox(success and result.error or tostring(result))
+    if dialog and (quiet_errors or success and result.cutter_role=='kerf') then
+      dialog:UpdateLabelField('kerf_tool_hint',success and result.error or tostring(result))
+    end
+    if not quiet_errors then MessageBox(success and result.error or tostring(result)) end
     return nil
   end
   if dialog then
@@ -595,6 +599,13 @@ local function update_launcher_text(text)
   end
   return table.concat(bytes)
 end
+function OnLuaButton_CheckKerfTool(dialog)
+  local o=read_fields(dialog)
+  if not o then return true end
+  local result=calculate(o,nil,dialog,true)
+  if result then dialog:UpdateLabelField('kerf_tool_hint','Выбранные фрезы подходят при текущих параметрах. Проверка выполнена без создания деталей.') end
+  return true
+end
 function OnLuaButton_CheckUpdate(dialog)
   if update_pending then return true end
   local request=os.tmpname();local output=request..'.lua';local launcher=request..'.vbs'
@@ -723,6 +734,7 @@ function main(path)
   dialog:AddLabelField('status','Задайте размеры и нажмите «Создать в Aspire». Все размеры — в мм.')
   dialog:AddLabelField('joint_summary','Автоматический подбор учитывает толщину материала, фрезу и габариты.')
   dialog:AddLabelField('tool_status','')
+  dialog:AddLabelField('kerf_tool_hint','Фрезы можно проверить и подобрать без создания деталей.')
   read_fields(dialog)
   settings_saved=false
   tool_picker_ready=true

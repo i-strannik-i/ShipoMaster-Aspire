@@ -43,7 +43,10 @@ function isNativeFieldEditing(){
   return tag==='select'||tag==='textarea'||tag==='input'&&(type==='text'||type==='number'||type==='search');
 }
 function queueSettingsSave(event){
-  if(event&&event.target&&/^(SaveSettings|CheckUpdate|PollUpdateCheck|InstallUpdate)$/.test(event.target.id))return;
+  if(event&&(event.type==='input'||event.type==='change')&&event.target&&!/^(Led|Cage|cage_|update_|MouseAction)/.test(event.target.id||'')){
+    var hint=document.getElementById('kerf_tool_hint');if(hint)hint.textContent='Параметры изменены. Нажмите «Проверить и подобрать фрезы».';
+  }
+  if(event&&event.target&&/^(SaveSettings|CheckUpdate|PollUpdateCheck|InstallUpdate|CheckKerfTool)$/.test(event.target.id))return;
   if(event&&event.type==='click'){
     var target=event.target;
     while(target&&String(target.tagName).toLowerCase()!=='button')target=target.parentNode;

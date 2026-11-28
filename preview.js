@@ -91,7 +91,8 @@ function updateDimensions(force) {
   values.KerfToolDiameter=document.getElementById('kerf_same_tool').checked?values.dFreza:read('KerfToolDiameter',0)||values.dFreza;
   values.kerf_tool_type=document.getElementById('kerf_same_tool').checked?0:read('kerf_tool_type',0);
   document.getElementById('dFreza').readOnly=document.getElementById('profile_db').checked;
-  document.getElementById('KerfToolDiameter').readOnly=document.getElementById('kerf_db').checked||document.getElementById('kerf_same_tool').checked;
+  document.getElementById('KerfToolDiameter').readOnly=true;
+  var independentTool=document.getElementById('kerfIndependentTool');if(independentTool)independentTool.style.display=document.getElementById('kerf_same_tool').checked?'none':'';
   if(document.getElementById('kerf_same_tool').checked)document.getElementById('KerfToolDiameter').value=String(values.dFreza);
   var fitHint=document.getElementById('cutterFitHint');
   if(fitHint){
