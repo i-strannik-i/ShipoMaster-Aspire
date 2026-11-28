@@ -29,7 +29,10 @@ def curved_locked_cut(base,contacts,cutter,interference,*,half_width):
         arc=LineString([point(orbit*cos(angle+(pi-2*angle)*j/192),
                              orbit*sin(angle+(pi-2*angle)*j/192)) for j in range(193)])
         arcs.append(arc.buffer(stroke,quad_segs=96))
-    cut=unary_union([centers,*arcs]).buffer(radius,quad_segs=96)
+    # Sweep each cutter-centre region before combining it. GEOS can displace
+    # long straight edges when buffering the union of a very narrow centre
+    # strip and the rib orbits (notably with cutter diameter > stock).
+    cut=unary_union([region.buffer(radius,quad_segs=96) for region in [centers,*arcs]])
     if cut.geom_type!='Polygon' or cut.interiors:
         raise CutterFitError(['Для подминаемых замков не хватает длины паза. Уменьшите количество шипов или натяг.'])
     return cut.simplify(.0002,preserve_topology=True)

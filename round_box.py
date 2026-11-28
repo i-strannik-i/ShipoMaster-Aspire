@@ -3,7 +3,7 @@ from math import pi,cos,sin,ceil,tan
 from types import SimpleNamespace
 from shapely.geometry import Point,Polygon,LineString,box
 from shapely import affinity
-from shapely import set_precision
+from shapely import set_precision,make_valid
 from shapely.ops import unary_union,substring
 from shapely.geometry.polygon import orient
 from curved_roof import relieved_rectangle
@@ -11,6 +11,24 @@ from kerf_bending import plan_kerfs
 from cutter_checks import CutterFitError,check_flex_cuts,check_profile_access
 from joint_locks import curved_locked_cut
 from version import VERSION
+from numeric_limits import bounded_count
+from vector_cleanup import clean_contours
+
+
+def surface_polygon(points):
+    raw=Polygon(points)
+    if raw.is_valid:return raw
+    fixed=make_valid(raw)
+    def areas(g):
+        if g.geom_type=='Polygon':yield g
+        elif hasattr(g,'geoms'):
+            for sub in g.geoms:yield from areas(sub)
+    fixed=unary_union(list(areas(fixed)))
+    if (fixed.geom_type!='Polygon' or not fixed.is_valid or fixed.interiors
+            or abs(fixed.area-raw.area)>max(.001,abs(raw.area)*1e-10)
+            or any(abs(a-b)>1e-5 for a,b in zip(fixed.bounds,raw.bounds))):
+        raise ValueError('Сектор соединения пересекается при выбранном изгибе. Измените размеры, толщину или количество шипов.')
+    return fixed
 
 
 def outline_for_mode(mode,width,length):
@@ -171,6 +189,10 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
             raise CutterFitError(['Фреза не обходит головку замка стыка. Уменьшите фрезу или увеличьте зазор.'])
         wall=wall.union(tongue).difference(cavity)
         tongues.append(tongue);receivers.append(cavity)
+    # Buffering a complex cavity can leave a few microns beyond its nominal
+    # common face. Enforce the receiving plane independently of those arcs.
+    x0,y0,x1,y1=wall.bounds
+    wall=wall.intersection(box(x0-1,y0-1,length-gap,y1+1))
     land=dimensions['land']
     return wall,dict(kind='puzzle_joint_no_glue',count=count,depth=depth,neck=neck,head=head,
                      centres=centres,land=land,receiver_setback=gap,assembly='through_thickness_then_end_panels')
@@ -216,7 +238,7 @@ def build_round_box(o,*,planning_only=False):
         raise CutterFitError([f'Ширина соединительного паза {mm(stock+2*gap)} мм; для фрезы {mm(cutter)} мм нужен паз не уже {mm(cutter+.1)} мм (запас 0,10 мм).',
             f'Поле «Прибавка к пазу с каждой стороны»: сейчас {mm(gap)} мм; задайте не менее {mm(minimum)} мм.',
             'Это минимальная прибавка для прохода инструмента; посадку проверьте на пробной паре.'])
-    count=o['KolPoShirine'] if o['count_mode']==1 else max(3,round(C/(2*o['DlinaShipa'])))
+    count=o['KolPoShirine'] if o['count_mode']==1 else bounded_count(C/(2*o['DlinaShipa']),100,'Расчётное количество шипов по окружности',rounding='round',minimum=3)
     seam_plan=seam_joint_plan(H,bt,t,cutter,gap,o['KolPoVisote'],
         o['count_mode']==0 or str(o.get('auto_joints',False)).lower()=='true')
     if not 3<=count<=100:raise ValueError('Для круглой коробки нужно от 3 до 100 шипов по окружности.')
@@ -370,7 +392,7 @@ def build_round_box(o,*,planning_only=False):
                   seam_positions=sorted(set(line.coords[0][0] for line in seam_strokes)),
                   count=len(strokes)+len(seam_strokes))
     elif pattern==1:
-        rows=max(1,ceil(C/o['ProrMezduParal']));step=C/rows
+        rows=bounded_count(C/o['ProrMezduParal'],1000,'Ряды прорезей стенки',rounding='ceil');step=C/rows
         if rows>1000:raise ValueError('Более 1000 рядов прорезей стенки: увеличьте шаг.')
         segments=o['ProrKolPoShirine'];web=o['ProrMezduLin']
         length=(H-(segments+1)*web)/segments
@@ -393,7 +415,7 @@ def build_round_box(o,*,planning_only=False):
             p,tangent,norm,offset=path.frame(s)
             return (p[0]+(offset+delta)*norm[0],p[1]+(offset+delta)*norm[1])
         if closed:
-            mortise=Polygon([surface(s,gap) for s in stations]+[surface(s,-t-gap) for s in reversed(stations)])
+            mortise=surface_polygon([surface(s,gap) for s in stations]+[surface(s,-t-gap) for s in reversed(stations)])
             relief_radius=cutter/2+.05 if cutter else 0;q=relief_radius/2**.5
             for x,st in ((start,1),(end,-1)):
                 p,tangent,norm,offset=path.frame(x)
@@ -415,7 +437,7 @@ def build_round_box(o,*,planning_only=False):
                 raise ValueError('Не хватает наружной перемычки у пазов панели. Увеличьте размеры или уменьшите фрезу.')
             disk=disk.difference(mortise)
         else:
-            sector=Polygon([surface(s,-gap) for s in stations]+[surface(s,-t-gap-.02) for s in reversed(stations)])
+            sector=surface_polygon([surface(s,-gap) for s in stations]+[surface(s,-t-gap-.02) for s in reversed(stations)])
             disk=disk.union(sector)
             if cutter:
                 relief_radius=cutter/2+.05;q=relief_radius/2**.5
@@ -437,7 +459,7 @@ def build_round_box(o,*,planning_only=False):
         if role=='wall':
             contours += [dict(closed=False,hole=False,points=list(affinity.translate(line,dx,dy).coords),**settings) for line in strokes]
             contours += [dict(closed=False,hole=False,seam_relief=True,points=list(affinity.translate(line,dx,dy).coords),**settings) for line in seam_strokes]
-        for c in contours:c['points']=[[round(x,6),round(y,6)] for x,y in c['points']]
+        contours=clean_contours(contours)
         # Independent coordinate rounding can collapse sub-micron vertices
         # into a self-touch, even though the source polygon is valid. Snap
         # topology as a whole only for that case; preserve all normal output.
@@ -452,7 +474,7 @@ def build_round_box(o,*,planning_only=False):
             closed_contours += [dict(closed=True,hole=True,points=[[round(x,6),round(y,6)] for x,y in ring.coords]) for ring in stable.interiors]
             exported=Polygon(closed_contours[0]['points'],[c['points'] for c in closed_contours if c['hole']])
             if not exported.is_valid:raise ValueError('Не удалось вывести корректный замкнутый контур.')
-            contours=closed_contours+[c for c in contours if not c['closed']]
+            contours=clean_contours(closed_contours+[c for c in contours if not c['closed']])
         locks_in_part=(2*count if role!='wall' else 0) if closed else (4*count if role=='wall' else 0)
         parts.append(dict(name=f'{index+1:03d}_{role}',role=role,thickness=thickness,origin=[dx,dy],contours=contours,area=g.area,joint_lock_count=locks_in_part if press_locks else 0))
         cursor+=x1-x0+10

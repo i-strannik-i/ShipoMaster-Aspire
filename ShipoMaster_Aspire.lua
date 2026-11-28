@@ -1,13 +1,15 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.14 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.15 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.14'
+local VERSION = '1.12.15'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local update_pending = nil
 local settings_saved = false
 local tool_picker_ready = false
+local applying_auto_profile = false
+local last_joint_signature = nil
 local notice_dialog = nil
 local notice_sequence = 0
 local function notify(text)
@@ -64,7 +66,7 @@ local cage_defaults = {
   CagePdfWidth=210,
   CagePdfHeight=297,
 }
-local bool_defaults = {bottom_same=true, divider_same=true, height_same=true, centered=true, auto_joints=true, radius_auto=true,roof_same=true,roof_hinge=true,kerf_auto_remaining=true,bottom_in_grooves=false,walls_in_grooves=false,joint_locks=true,profile_db=false,kerf_db=false,kerf_same_tool=true}
+local bool_defaults = {bottom_same=true, divider_same=true, height_same=true, centered=true, auto_joints=true, radius_auto=true,roof_same=true,roof_hinge=true,kerf_auto_remaining=true,bottom_in_grooves=false,walls_in_grooves=false,joint_locks=true,profile_db=false,kerf_db=false,kerf_same_tool=true,auto_profile_tool=false}
 local modes = {
   'Простой', 'Простой с перегородками', 'С дном в пазы',
   'С дном в пазы с перегородками', 'Шип-паз под крышку',
@@ -177,6 +179,36 @@ local function field_values(dialog)
   for i,value in ipairs(roof_mounts) do if dialog:GetDropDownListValue('roof_mount')==value then o.roof_mount=i-1 end end
   return o
 end
+local function joint_signature(o)
+  local keys,values={},{}
+  for key,_ in pairs(number_defaults) do
+    local unrelated=o.mode>=9 and (key:match('^Pror') or key=='RazmerPror' or key=='RoofRadius' or key=='RoofThickness' or key=='SmeshenieKr' or key=='WallBridge')
+    if not unrelated and key~='DlinaShipa' then keys[#keys+1]=key end
+  end
+  table.sort(keys)
+  for _,key in ipairs(keys) do
+    local raw=o[key]
+    if key=='DMaterialDna' and o.bottom_same or key=='TolshinaPeregorodok' and o.divider_same or key=='RoofThickness' and o.roof_same then raw=o.dMaterial end
+    if key=='VisotaPeregorodok' and o.height_same then raw=o.visota end
+    if key=='RoofRadius' and o.radius_auto then local width=tonumber((tostring(o.shirina):gsub(',','.')));if width then raw=width/2 end end
+    if key=='KerfRemaining' and o.kerf_auto_remaining then
+      local stock=o.mode==8 and (o.roof_same and o.dMaterial or o.RoofThickness) or o.dMaterial
+      stock=tonumber((tostring(stock):gsub(',','.')));if stock then raw=.15*stock end
+    end
+    local number=tonumber((tostring(raw):gsub(',','.')))
+    values[#values+1]=key..'='..(number and string.format('%.12g',number) or tostring(raw))
+  end
+  keys={};for key,_ in pairs(bool_defaults) do keys[#keys+1]=key end;table.sort(keys)
+  for _,key in ipairs(keys) do values[#values+1]=key..'='..tostring(o[key]) end
+  values[#values+1]=tostring(o.mode);values[#values+1]=tostring(o.roof_mount)
+  return table.concat(values,'|')
+end
+
+local auto_profile_tool,auto_profile_holder
+local function current_tool(dialog,role)
+  if role=='profile' and auto_profile_tool then return auto_profile_tool end
+  return dialog:GetTool(role=='profile' and 'ProfileToolPicker' or 'KerfToolPicker')
+end
 local function read_fields(dialog,force_auto)
   local thickness = project_thickness()
   if not thickness then return nil end
@@ -187,7 +219,7 @@ local function read_fields(dialog,force_auto)
   o.profile_geometry_id=o.profile_db and tool_registry:GetString('profile_tool__geomId','') or ''
   for _,role in ipairs({'profile','kerf'}) do
     if tool_picker_ready and o[role..'_db'] and not (role=='kerf' and o.kerf_same_tool) then
-      local tool=dialog:GetTool(role=='profile' and 'ProfileToolPicker' or 'KerfToolPicker')
+      local tool=current_tool(dialog,role)
       if not tool then notify('Выберите фрезу '..(role=='profile' and 'контуров' or 'пропилов')..' в Tool Database.');return nil end
       local allowed=tool.ToolType==Tool.END_MILL or role=='kerf' and tool.ToolType==Tool.BALL_NOSE
       if not allowed then notify('Контуры: End Mill. Пропилы: End Mill или Ball Nose.');return nil end
@@ -211,7 +243,7 @@ local function read_fields(dialog,force_auto)
   if o.kerf_same_tool then o.KerfToolDiameter=0;o.kerf_tool_type=0 end
   o.dMaterial = thickness
   dialog:UpdateTextField('dMaterial',tostring(thickness))
-  if o.mode>=9 and o.mode<=11 then
+  if not o.auto_profile_tool and o.mode>=9 and o.mode<=11 then
     local function numeric(v) return tonumber((tostring(v):gsub(',','.'))) end
     local stock=(o.bottom_in_grooves or o.bottom_same) and thickness or numeric(o.DMaterialDna)
     local diameter,gap=numeric(o.dFreza),numeric(o.Zazor)
@@ -230,6 +262,13 @@ local function read_fields(dialog,force_auto)
     if o.roof_same then o.RoofThickness=thickness;dialog:UpdateTextField('RoofThickness',tostring(thickness)) end
   end
   if o.auto_joints or force_auto then
+    if o.auto_joints and o.auto_profile_tool then
+      -- The current tool may be too large. Let the worker choose the tool
+      -- before solving counts, rather than rejecting a smaller valid tool.
+      dialog:UpdateLabelField('joint_summary','Автоподбор количества выполняется вместе с подбором фрезы.')
+      return o
+    end
+    if not force_auto and last_joint_signature==joint_signature(o) then return o end
     if not smart_joints(dialog,o) then return nil end
   else
     dialog:UpdateLabelField('joint_summary','Ручные значения пазов. Кнопка «Подобрать» предложит новый расчёт.')
@@ -255,6 +294,8 @@ local function save_fields(o)
 end
 
 local function tool_selected(dialog,role)
+  if role=='profile' and not applying_auto_profile then auto_profile_tool=nil;auto_profile_holder=nil end
+  if applying_auto_profile then return true end
   local picker=role=='profile' and 'ProfileToolPicker' or 'KerfToolPicker'
   local tool=dialog:GetTool(picker)
   if not tool then return true end
@@ -263,11 +304,73 @@ local function tool_selected(dialog,role)
   tool.ToolDBId:SaveDefaults('ShipoMasterAspire_1',role..'_tool_')
   local o=read_fields(dialog)
   dialog:UpdateLabelField('kerf_tool_hint','Инструмент изменён. Нажмите «Проверить и подобрать фрезы».')
-  if o then save_fields(o);settings_saved=true end
+  if o then
+    save_fields(o);settings_saved=true
+    if o.auto_profile_tool and type(OnLuaButton_CheckKerfTool)=='function' then OnLuaButton_CheckKerfTool(dialog) end
+  end
   return true
 end
 function OnToolPicker_ProfileToolPicker(dialog) return tool_selected(dialog,'profile') end
 function OnToolPicker_KerfToolPicker(dialog) return tool_selected(dialog,'kerf') end
+
+local function apply_auto_profile(dialog,o,result)
+  if result.cage then return true end
+  local selected=result.profile_selection
+  if not selected then
+    if o.auto_profile_tool then notify('Движок не вернул результат автоподбора фрезы. Детали не добавлены.');return false end
+    return true
+  end
+  local original=current_tool(dialog,'profile')
+  local previous_holder=auto_profile_holder
+  applying_auto_profile=true
+  local ok,problem=pcall(function()
+    local tool=original
+    if o.profile_geometry_id~=selected.geometry_id then
+      local reg=Registry('ShipoMasterAspire_1')
+      reg:SetString('auto_profile_candidate__geomId',selected.geometry_id)
+      -- Aspire 12.5 has no UpdateToolPickerField; GetTool from ToolDatabase
+      -- also returns nil for saved geometry IDs. A non-displayed picker loads
+      -- the real contextual tool using the same supported path as main().
+      local holder=HTML_Dialog(false,'file:'..script_dir..'\\ShipoMaster_Aspire.html',900,790,TITLE)
+      holder:AddLabelField('ProfileToolName','')
+      holder:AddToolPicker('ProfileToolPicker','ProfileToolName',ToolDBId('ShipoMasterAspire_1','auto_profile_candidate_'))
+      holder:AddToolPickerValidToolType('ProfileToolPicker',Tool.END_MILL)
+      tool=holder:GetTool('ProfileToolPicker')
+      auto_profile_holder=holder
+    end
+    if not tool or tool.ToolType~=Tool.END_MILL then error('В базе не найден выбранный End Mill.') end
+    local factor=tool.InMM and 1 or 25.4
+    if math.abs(tool.ToolDia*factor-selected.diameter)>1e-6 then error('Диаметр записи базы изменился.') end
+    local parameters=selected.parameters or {}
+    local actual={stepdown_mm=tool.Stepdown and tool.Stepdown*factor,feed_rate=tool.FeedRate,
+      plunge_rate=tool.PlungeRate,rate_units=tool.RateUnits,spindle_speed=tool.SpindleSpeed}
+    for key,value in pairs(parameters) do
+      if value~=nil and (type(actual[key])~='number' or math.abs(actual[key]-value)>1e-6) then error('Параметры фрезы в Tool Database изменились. Повторите проверку.') end
+    end
+    tool.ToolDBId:SaveDefaults('ShipoMasterAspire_1','profile_tool_')
+    auto_profile_tool=tool
+    o.profile_geometry_id=selected.geometry_id;o.dFreza=selected.diameter;o.profile_db=true
+    o.Zazor=selected.effective_gap
+    for key,value in pairs(parameters) do o['profile_'..(key=='stepdown_mm' and 'stepdown' or key)]=value end
+    dialog:UpdateTextField('dFreza',tostring(o.dFreza));dialog:UpdateTextField('Zazor',tostring(o.Zazor))
+    dialog:UpdateCheckBox('profile_db',true)
+    dialog:UpdateLabelField('ProfileToolName',selected.name)
+    if o.auto_joints and result.options then
+      for _,key in ipairs({'KolPoVisote','KolPoDlinne','KolPoShirine'}) do
+        o[key]=result.options[key];dialog:UpdateTextField(key,tostring(o[key]))
+      end
+      o.count_mode=1;dialog:UpdateDropDownListValue('count_mode',joints[2])
+    end
+  end)
+  if not ok then auto_profile_holder=previous_holder end
+  applying_auto_profile=false
+  if not ok then notify('Не удалось применить автоподбор. Детали не добавлены.\n'..tostring(problem));return false end
+  result.profile_selection_message=string.format('Авто: %s. Максимальный подходящий диаметр до %g мм из набора «%s».',selected.name,selected.stock_limit,selected.scope)
+  if selected.effective_gap>selected.required_gap+.00001 then
+    result.profile_selection_message=result.profile_selection_message..string.format('\nПрибавка сохранена: %g мм с каждой стороны; минимальная для прохода — %g мм.',selected.effective_gap,selected.required_gap)
+  end
+  return true
+end
 
 local function calculate(o, export_dir, dialog, quiet_errors)
   -- All numeric inputs are in a data file; none is interpolated into a command.
@@ -305,6 +408,15 @@ local function calculate(o, export_dir, dialog, quiet_errors)
     return nil
   end
   if dialog then
+    if not apply_auto_profile(dialog,o,result) then return nil end
+    if o.auto_joints and result.options then
+      for _,key in ipairs({'KolPoVisote','KolPoDlinne','KolPoShirine'}) do
+        o[key]=result.options[key];dialog:UpdateTextField(key,tostring(o[key]))
+      end
+      if result.automatic_count_adjustment then
+        dialog:UpdateLabelField('joint_summary',string.format('Для прохода фрезы количество подобрано повторно: высота %d, длина %d, ширина %d.',o.KolPoVisote,o.KolPoDlinne,o.KolPoShirine))
+      end
+    end
     if result.round_box and o.auto_joints then
       o.KolPoVisote=result.round_box.seam.count
       dialog:UpdateTextField('KolPoVisote',tostring(o.KolPoVisote))
@@ -314,6 +426,10 @@ local function calculate(o, export_dir, dialog, quiet_errors)
     end
     local d=tonumber((tostring(o.dFreza):gsub(',','.')))
     dialog:UpdateLabelField('tool_status',d==0 and 'Диаметр 0: геометрия без проверки доступности фрезой.' or string.format('Фреза %g мм: проверка ширины пазов и сохранения перемычек пройдена.',d))
+    if not result.cage and o.auto_joints then last_joint_signature=joint_signature(o) end
+    -- Native field updates do not reliably emit HTML input/change events.
+    -- Persist the accepted final tool/counts, rather than the pre-check draft.
+    if not result.cage then save_fields(o);settings_saved=true end
   end
   os.remove(request .. '.log')
   return result
@@ -326,6 +442,7 @@ function OnLuaButton_CheckCutter(dialog)
 end
 
 local function choose_cutter(dialog,diameter)
+  dialog:UpdateCheckBox('auto_profile_tool',false)
   dialog:UpdateCheckBox('profile_db',false)
   dialog:UpdateLabelField('ProfileToolName','Ручной диаметр, End Mill')
   dialog:UpdateTextField('dFreza',tostring(diameter))
@@ -464,7 +581,7 @@ function OnLuaButton_BoxAssembly(dialog)
   if same_sheet and reg:GetString('signature','')~=box_signature(o) then
     notify('Параметры изменены после создания деталей. Сначала создайте новую раскладку, затем сборочный чертёж.');return true
   end
-  o.task='box_assembly';local result=calculate(o,nil,nil);if not result then return true end
+  o.task='box_assembly';local result=calculate(o,nil,dialog);if not result then return true end
   local scale=job.InMM and 1 or 1/25.4;local gap=20*scale
   local oldMinX,oldMinY,oldMaxX,oldMaxY=job.MinX,job.MinY,job.MinX+job.Width,job.MinY+job.Height
   local baseX=same_sheet and tonumber(reg:GetString('x','')) or nil
@@ -626,7 +743,9 @@ function OnLuaButton_CheckKerfTool(dialog)
   local o=read_fields(dialog)
   if not o then return true end
   local result=calculate(o,nil,dialog,true)
-  if result then dialog:UpdateLabelField('kerf_tool_hint','Выбранные фрезы подходят при текущих параметрах. Проверка выполнена без создания деталей.') end
+  if result then
+    dialog:UpdateLabelField('kerf_tool_hint',(result.profile_selection_message and result.profile_selection_message..'\n' or '')..'Проверка обработки пройдена без создания деталей. Плотность посадки задаётся прибавкой и натягом.')
+  end
   return true
 end
 function OnLuaButton_CheckUpdate(dialog)
@@ -693,6 +812,8 @@ function OnLuaButton_Export(dialog)
 end
 
 function main(path)
+  auto_profile_tool=nil;auto_profile_holder=nil
+  last_joint_signature=nil
   notice_dialog=nil
   cleanup_update()
   tool_picker_ready=false

@@ -33,6 +33,8 @@ def plan_kerfs(radius, angle, thickness, diameter, remaining, tolerance, min_web
     # rounded root left by a ball nose. For it the geometric control is the
     # facet tolerance and the actual opening/web width, not a false box gap.
     max_rotation = pi if tool_shape else 2 * atan(diameter / (2 * lever))
+    if max_rotation<=0:
+        raise ValueError('Диаметр фрезы слишком мал для расчёта пропилов на этой глубине. Увеличьте диаметр.')
     facet_rotation = 2 * acos(max(-1, min(1, 1 - tolerance / neutral)))
     if facet_rotation <= 0:
         raise ValueError('Слишком мал допуск огранки для выбранного радиуса.')

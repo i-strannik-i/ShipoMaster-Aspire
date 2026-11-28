@@ -34,7 +34,7 @@ def database_inventory(options):
                 raise ValueError('Не удалось определить набор контурной фрезы. Выберите её заново в Tool Database.')
             chosen=chosen[0]
             diameter=chosen['diameter']*(25.4 if chosen['units']==1 else 1)
-            if chosen['units'] not in (0,1) or abs(diameter-float(options['dFreza']))>1e-6:
+            if chosen['units'] not in (0,1) or abs(diameter-float(str(options['dFreza']).replace(',','.')))>1e-6:
                 raise ValueError('Выбранная фреза не совпадает с записью базы. Выберите её заново в Tool Database.')
             contexts=connection.execute('''SELECT DISTINCT e.material_id,e.machine_id,m.name AS material_name,
                 machine.name AS machine_name,c.stepdown,c.length_units,c.feed_rate,c.plunge_rate,c.rate_units,c.spindle_speed FROM tool_entity e
@@ -63,23 +63,29 @@ def database_inventory(options):
                 if row is None:raise ValueError('Набор фрез больше не существует. Повторно выберите инструмент.')
                 names.append(row['name'] or 'Без названия');parent=row['parent_group_id']
             scope=' / '.join(reversed(names)) or 'Корень базы'
-            rows=connection.execute('''SELECT g.*,t.sibling_order FROM tool_tree_entry t
+            rows=connection.execute('''SELECT g.*,t.sibling_order,c.stepdown,c.length_units,c.feed_rate,
+                c.plunge_rate,c.rate_units,c.spindle_speed FROM tool_tree_entry t
                 JOIN tool_geometry g ON g.id=t.tool_geometry_id
+                JOIN tool_entity e ON e.tool_geometry_id=g.id
+                JOIN tool_cutting_data c ON c.id=e.tool_cutting_data_id
                 WHERE t.parent_group_id IS ? AND g.tool_type IN (0,1)
-                AND EXISTS (SELECT 1 FROM tool_entity e JOIN tool_cutting_data c ON c.id=e.tool_cutting_data_id
-                    WHERE e.tool_geometry_id=g.id AND e.material_id=? AND e.machine_id=?
-                    AND c.stepdown>0 AND c.feed_rate>0 AND c.plunge_rate>0)
+                AND e.material_id=? AND e.machine_id=?
+                AND c.stepdown>0 AND c.feed_rate>0 AND c.plunge_rate>0
                 ORDER BY t.sibling_order''',(group,context['material_id'],context['machine_id'])).fetchall()
             tools=[];keys=set()
             for row in rows:
                 if row['units'] not in (0,1):continue
+                if not isinstance(row['diameter'],(int,float)) or not isinstance(row['name_format'],str):continue
                 d=row['diameter']*(25.4 if row['units']==1 else 1)
                 if not math.isfinite(d) or not 0<d<=100:continue
                 shape=1 if row['tool_type']==0 else 0
                 name=_name(row['name_format'],shape,row['diameter'],row['units'])
                 if not re.search(r'[\w]',name) or (shape,round(d,8)) in keys:continue
                 keys.add((shape,round(d,8)))
-                tools.append(dict(diameter=d,shape=shape,name=name,geometry_id=row['id'],scope=scope))
+                tools.append(dict(diameter=d,shape=shape,name=name,geometry_id=row['id'],scope=scope,
+                    parameters=dict(stepdown_mm=row['stepdown']*(25.4 if row['length_units']==1 else 1),
+                        feed_rate=row['feed_rate'],plunge_rate=row['plunge_rate'],rate_units=row['rate_units'],
+                        spindle_speed=row['spindle_speed'])))
         return dict(profiles=[t for t in tools if t['shape']==0],kerfs=tools,source='database',scope=scope,
             note=f'Набор «{scope}»; материал «{context["material_name"]}»; станок «{context["machine_name"]}».')
     except (ValueError,TypeError,sqlite3.Error,OSError,KeyError) as error:

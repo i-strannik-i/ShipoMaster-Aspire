@@ -1,5 +1,6 @@
 # Migrated geometry from the user-supplied ShipoYashchik V2.01.
 from math import floor, sin, sqrt, pi, ceil
+from numeric_limits import joint_count
 PI = pi
 def vint(x): return int(round(float(x)))
 def ЗаменаТчкНаЗапт(x): return float(x)
@@ -21,13 +22,13 @@ def ВставитьВырезыПодШипыВСередине(RasstoyanieOtKr
     VisotaVireza = 0
     N = 0
     if (SmeshenieDna > 0):
-        N = count if count is not None else max(1, vint(floor((VisotaPer - SmeshenieDna) / (2 * CntS))))
+        N = joint_count(VisotaPer - SmeshenieDna,CntS,count)
         if N == 0:
             N = vint(1)
         VisotaVireza = (VisotaPer - SmeshenieDna) / (N * 2 + 1)
     else:
         pass
-        N = count if count is not None else max(1, vint(floor((VisotaPer + SmeshenieDna) / (2 * CntS))))
+        N = joint_count(VisotaPer + SmeshenieDna,CntS,count)
         if N == 0:
             N = vint(1)
         VisotaVireza = (VisotaPer + SmeshenieDna) / (N * 2 + 1)
@@ -185,13 +186,13 @@ def ВставитьВырезСОднойСтороны(CntS, Diam_frez, Tolshi
     if DelKr == True:
         kr = vint(2)
     if (Smeshenie > 0):
-        N = count if count is not None else max(1, vint(floor((s.SizeHeight - Smeshenie * kr) / (2 * CntS))))
+        N = joint_count(s.SizeHeight - Smeshenie * kr,CntS,count)
         if N == 0:
             N = vint(1)
         выс_шип = (s.SizeHeight - Smeshenie * kr) / (N * 2 + 1)
     else:
         pass
-        N = count if count is not None else max(1, vint(floor((s.SizeHeight + Smeshenie * kr) / (2 * CntS))))
+        N = joint_count(s.SizeHeight + Smeshenie * kr,CntS,count)
         if N == 0:
             N = vint(1)
         выс_шип = (s.SizeHeight + Smeshenie * kr) / (N * 2 + 1)
@@ -266,11 +267,11 @@ def ВставитьШипСОднойСтороны(CntS, Diam_frez, Tolshina, 
         pass
         SmeshenieKrishki = 0
     if (Smeshenie > 0):
-        N = count if count is not None else max(1, vint(floor((s.SizeHeight - Smeshenie * kr) / (2 * CntS))))
+        N = joint_count(s.SizeHeight - Smeshenie * kr,CntS,count)
         выс_шип = (s.SizeHeight - Smeshenie * kr) / (N * 2 + 1)
     else:
         pass
-        N = count if count is not None else max(1, vint(floor((s.SizeHeight + Smeshenie * kr) / (2 * CntS))))
+        N = joint_count(s.SizeHeight + Smeshenie * kr,CntS,count)
         выс_шип = (s.SizeHeight + Smeshenie * kr) / (N * 2 + 1)
     crv = 0
     s25 = 0

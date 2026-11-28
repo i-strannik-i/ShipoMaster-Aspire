@@ -153,6 +153,22 @@ class EngineCliTests(unittest.TestCase):
             self.assertFalse(list(fixture.folder.glob('*.dxf')))
         finally:fixture.tearDown()
 
+    def test_maximum_profile_metadata_reaches_native_lua_in_built_engine(self):
+        import test_tool_inventory
+        fixture=test_tool_inventory.ToolInventoryTests();fixture.setUp()
+        try:
+            for mode in (0,5,9):
+                o=fixture.options(mode=mode,auto_profile_tool=True,auto_joints=True,dMaterial=3,
+                    shirina=300,dlinna=400,visota=200,Zazor=.05,roof_cut_type=0)
+                text='\n'.join(f'{k}={str(v).lower() if isinstance(v,bool) else v}' for k,v in o.items())+'\n'
+                r=self.run_engine(fixture.folder,text)
+                self.assertTrue(r['ok'],r)
+                self.assertEqual(r['profile_selection']['diameter'],3)
+                self.assertEqual(r['profile_selection']['stocks'][0],['Стенки',3])
+                verify(r)
+                if mode==5:self.assertIn('automatic_count_adjustment',r)
+        finally:fixture.tearDown()
+
     def test_unknown_database_has_no_hypothetical_native_recommendations(self):
         from test_kerf_recommendations import sample
         with tempfile.TemporaryDirectory() as temp:

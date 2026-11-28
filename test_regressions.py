@@ -21,6 +21,7 @@ class CalculationRegressions(unittest.TestCase):
             self.assertEqual(len(layer.selected.geometry.interiors), count)
 
     def test_length_mode_preserves_fractional_pitch(self):
+        geom.DelatProrezi=False
         layer = Layer()
         geom.ActiveLayer = layer
         geom.ActiveDocument = SimpleNamespace(Selection=Selection(layer))

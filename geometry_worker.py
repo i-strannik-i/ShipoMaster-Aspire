@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.12.14.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.15.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -14,6 +14,7 @@ import re
 
 from shapely import affinity, make_valid, set_precision
 from shapely.geometry import Point, Polygon, LineString, box
+from shapely.ops import unary_union
 import migrated_geometry as geom
 from curved_roof import add_curved_roof
 from joint_locks import locked_cut
@@ -21,6 +22,7 @@ from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_
 
 from version import VERSION
 from tool_inventory import available_inventory
+from vector_cleanup import clean_points
 DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     dMaterial=9, DMaterialDna=9, Zazor=0.2, DlinaShipa=20,
     KolPoVisote=3, KolPoShirine=3, KolPoDlinne=3, count_mode=0,
@@ -34,7 +36,7 @@ DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     roof_mount=0, RoofInset=8, RoofOverhang=8,
     KerfRemaining=1, kerf_auto_remaining=True, KerfTolerance=0.2, KerfMinWeb=1,
     bottom_in_grooves=False, walls_in_grooves=False, WallBridge=8, roof_cut_type=-1, joint_locks=True, LockInterference=0.1,
-    KerfToolDiameter=0,kerf_tool_type=0,auto_joints=False)
+    KerfToolDiameter=0,kerf_tool_type=0,auto_joints=False,auto_profile_tool=False)
 
 FIELD_NAMES = dict(shirina='Ширина / диаметр',dlinna='Длина',visota='Высота',
     dMaterial='Толщина стенок',DMaterialDna='Толщина дна / крышки',dFreza='Фреза контуров',
@@ -67,6 +69,12 @@ def polygons(g):
     elif hasattr(g, 'geoms'):
         for sub in g.geoms:
             yield from polygons(sub)
+
+
+def area_geometry(g):
+    """A machined part contains area; isolated Boolean edges are not stock."""
+    if g.geom_type in ('Polygon','MultiPolygon'):return g
+    return unary_union(list(polygons(g)))
 
 def lines(g):
     if g.geom_type == 'LineString':
@@ -119,8 +127,8 @@ class Shape:
                 target.joint_cuts=getattr(target,'joint_cuts',[])+[self.geometry]
                 if getattr(self.layer,'capture_receiver',False):
                     target.receiver_cuts=getattr(target,'receiver_cuts',[])+[self.geometry]
-            target.geometry = make_valid(target.geometry.union(self.geometry) if union
-                                         else target.geometry.difference(self.geometry))
+            target.geometry = area_geometry(make_valid(target.geometry.union(self.geometry) if union
+                                         else target.geometry.difference(self.geometry)))
         self.layer.shapes.remove(self)
         self.layer.selected = target
         if target.geometry.is_empty:
@@ -147,7 +155,7 @@ class Layer:
         extent=unary_union(cuts).bounds if cuts else (x0,y0,x1,y1)
         s.geometry=box(min(x0,extent[0])-bridge,min(y0,extent[1])-bridge,
                        max(x1,extent[2])+bridge,max(y1,extent[3])+bridge)
-        s.geometry=make_valid(s.geometry.difference(unary_union(cuts)))
+        s.geometry=area_geometry(make_valid(s.geometry.difference(unary_union(cuts))))
         # The bend starts at the SAME X; flexible cuts must span the widened cover.
         geom.F.ProrRasstOtKraya += x0-s.LeftX
     def CreateLockedJoint(self,x0,y0,x1,y1,gap,interference,closed):
@@ -207,7 +215,8 @@ def normalize(options):
         inactive.update(('RoofRadius','RoofThickness','roof_mount','RoofInset','RoofOverhang'))
     if mode not in (8,9,10,11):inactive.update(('BendFactor','roof_cut_type'))
     pattern=input_number('roof_cut_type',opts['roof_cut_type']) if mode in (8,9,10,11) else -1
-    blind=pattern==2 or mode==8 and pattern==-1 and str(opts['roof_mount']).strip()=='2'
+    mount=input_number('roof_mount',opts['roof_mount']) if mode==8 else 0
+    blind=pattern==2 or mode==8 and pattern==-1 and mount==2
     through=mode in (5,6) or mode==8 and (pattern==1 or pattern==-1 and opts['roof_hinge'] and not blind) or mode>=9 and pattern in (-1,1)
     if not blind:
         inactive.update(('KerfRemaining','KerfTolerance','KerfToolDiameter','kerf_tool_type'))
@@ -230,11 +239,20 @@ def normalize(options):
     if opts['auto_joints']:inactive.add('DlinaShipa')
     if mode==9:inactive.update(('dlinna','KolPoDlinne'))
     if mode==8:
-        mount=input_number('roof_mount',opts['roof_mount'])
         inactive.add('RoofOverhang' if mount in (0,2) else 'RoofInset')
     for key in inactive:opts[key]=DEFAULTS[key]
     for key,default in DEFAULTS.items():
         if not isinstance(default,bool):opts[key]=input_number(key,opts[key])
+    # Export coordinates have six decimal places. Positive dimensional values
+    # below that precision otherwise collapse to zero or trigger pathological
+    # cutter-offset calculations instead of a useful user-facing rejection.
+    for key in ('shirina','dlinna','visota','dMaterial','DMaterialDna','dFreza','DlinaShipa',
+                'TolshinaPeregorodok','VisotaPeregorodok','ProrMezduParal','ProrMezduLin','RazmerPror',
+                'KerfToolDiameter','KerfRemaining','KerfTolerance','KerfMinWeb','LockInterference',
+                'WallBridge','SmeshenieDno','RoofThickness','RoofRadius','RoofInset','RoofOverhang',
+                'ProrRasstOtKraya','SmeshenieKr','Zazor'):
+        if 0<opts[key]<1e-6:
+            raise ValueError('«'+FIELD_NAMES.get(key,key)+'»: значение меньше точности векторов 0,000001 мм.')
     if mode==9:opts['dlinna']=opts['shirina']
     if opts['bottom_same']:opts['DMaterialDna']=opts['dMaterial']
     if opts['divider_same']:opts['TolshinaPeregorodok']=opts['dMaterial']
@@ -248,6 +266,8 @@ def normalize(options):
         if opts[key]!=int(opts[key]):raise ValueError('«'+FIELD_NAMES.get(key,key)+'»: требуется целое число.')
         opts[key]=int(opts[key])
     if opts['mode'] not in range(12):raise ValueError('Неизвестный вид ящика.')
+    if opts['mode'] in (8,9,10,11) and not 0<=opts['BendFactor']<=1:
+        raise ValueError('K должен быть от 0 до 1.')
     if opts['count_mode'] not in (0,1):raise ValueError('Неизвестный режим пазов.')
     if opts['kerf_tool_type'] not in (0,1) or not 0<=opts['KerfToolDiameter']<=100:
         raise ValueError('Проверьте тип и диаметр фрезы для пропилов.')
@@ -419,7 +439,8 @@ def _build(options):
     dx,dy=10-bounds[0],10-bounds[1]
     for part in parts:
         for contour in part['contours']:
-            contour['points']=[[round(x+dx,6),round(y+dy,6)] for x,y in contour['points']]
+            contour['points']=clean_points(((x+dx,y+dy) for x,y in contour['points']),contour['closed'])
+        part['contours']=[c for c in part['contours'] if c['points']]
     check_flex_cuts(layer,opts['dFreza'])
     return dict(ok=True,version=VERSION,options=opts,parts=parts,roof=roof_info,
                 joint_lock_count=sum(p['joint_lock_count'] for p in parts),
@@ -464,8 +485,13 @@ def build(options):
     if str(options.get('task','')).lower()=='cage':
         from cage_geometry import build_cage
         return build_cage(options)
+    raw_auto=options.get('auto_profile_tool',False)
+    if raw_auto in (True,1) or isinstance(raw_auto,str) and raw_auto.strip().lower() in ('true','1'):
+        from tool_selection import build_with_maximum_profile
+        return build_with_maximum_profile(options,normalize,_build)
     opts=normalize(options)
-    try:return _build(opts)
+    from tool_selection import build_automatic_counts
+    try:return build_automatic_counts(opts,_build)
     except CutterFitError as error:
         inventory=available_inventory(opts)
         if error.role=='kerf':
@@ -491,7 +517,7 @@ def lua(value):
     if value is False:return 'false'
     if isinstance(value,(int,float)):return repr(value)
     if isinstance(value,str):return json.dumps(value,ensure_ascii=False)
-    if isinstance(value,list):return '{'+','.join(lua(v) for v in value)+'}'
+    if isinstance(value,(list,tuple)):return '{'+','.join(lua(v) for v in value)+'}'
     return '{'+','.join('['+lua(str(k))+']='+lua(v) for k,v in value.items())+'}'
 
 def write_dxf(path,parts):
@@ -542,7 +568,9 @@ def main():
             result=build(opts)
             if opts.get('task')=='box_assembly':
                 from box_assembly import build_box_assembly
+                metadata={k:result[k] for k in ('options','round_box','profile_selection','automatic_count_adjustment') if k in result}
                 result=build_box_assembly(result)
+                result.update(metadata)
             else:
                 from layout_info import add_info
                 add_info(result,float(opts.get('info_sheet_width',0)),float(opts.get('info_sheet_height',0)))
@@ -566,7 +594,12 @@ def main():
         result={'ok':False,'error':str(e)}
         if isinstance(e,CutterFitError):result.update(kind='cutter',cutter_options=e.alternatives,cutter_role=e.role,kerf_options=e.kerf_suggestions)
         output.with_suffix('.log').write_text(traceback.format_exc(),encoding='utf-8')
+    try:response='return '+lua(result)
+    except Exception as e:
+        result={'ok':False,'error':'Не удалось подготовить результат для Aspire: '+str(e)}
+        output.with_suffix('.log').write_text(traceback.format_exc(),encoding='utf-8')
+        response='return '+lua(result)
     output.with_suffix('.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
-    output.write_text('return '+lua(result),encoding='utf-8')
+    output.write_text(response,encoding='utf-8')
 
 if __name__=='__main__':main()

@@ -33,12 +33,18 @@ for name in ('requirements.txt','gadget_updates.py','box_assembly.py','test_box_
 shutil.copy2(ROOT/'test_book_wall_grooves.py',sources/'test_book_wall_grooves.py')
 for name in ('test_dialog_layout.py','led_calculator.js','test_led_calculator.js','test_led_calculator.py','round_box.py','test_round_box.py','test_round_joint_locks.py','test_round_seam_relief.py','test_round_seam_count.py','test_round_kerf_limits.py','test_kerf_recommendations.py','test_user_inputs.py','tool_inventory.py','test_tool_inventory.py','test_gadget_notices.py','test_seam_receiver_face.py'):shutil.copy2(ROOT/name,sources/name)
 shutil.copy2(ROOT/'audit_cutters.py',sources/'audit_cutters.py')
-for audit_file,label in [('all_cutters_audit.json','ALL_CUTTERS_AUDIT'),('round_cutters_audit.json','ROUND_CUTTERS_AUDIT')]:
+for name in ('numeric_limits.py','vector_cleanup.py','tool_selection.py','test_maximum_tool.py',
+             'test_auto_profile_native.py','test_audit_boundaries.py','audit_extended.py','run_test_audit.py'):
+    shutil.copy2(ROOT/name,sources/name)
+for audit_file,label in [('all_cutters_audit.json','ALL_CUTTERS_AUDIT'),('round_cutters_audit.json','ROUND_CUTTERS_AUDIT'),
+                         (f'extended_audit_release_{VERSION.replace(".","_")}.json','EXTENDED_AUDIT')]:
     audit_path=ROOT/'development'/audit_file
     if audit_path.exists():
         audit=json.loads(audit_path.read_text(encoding='utf-8'))
         if audit.get('version')==VERSION and audit.get('counts',{}).get('FAILED')==0:
             shutil.copy2(audit_path,folder/f'{label}_{VERSION}.json')
+release_report=ROOT/'docs'/f'RELEASE_CHECK_{VERSION}.md'
+if release_report.is_file():shutil.copy2(release_report,folder/release_report.name)
 (sources/'BUILD.txt').write_text('Python 3.11 x64\npip install shapely pyinstaller lupa ezdxf reportlab pypdf\npython -m unittest discover -s . -p test_*.py\npython -m PyInstaller --onefile --noconsole --name ShipoMasterEngine geometry_worker.py\nCopy dist/ShipoMasterEngine.exe to the gadget __runtime folder.\n',encoding='utf-8')
 licenses=folder/'LICENSES';licenses.mkdir(exist_ok=True)
 for package in ('shapely','numpy','pyinstaller','ezdxf','reportlab','pillow','fonttools','pyparsing','typing_extensions','charset_normalizer'):

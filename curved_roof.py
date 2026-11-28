@@ -4,6 +4,7 @@ from shapely import affinity, make_valid
 from shapely.geometry import Polygon, Point, LineString, box
 from cutter_checks import CutterFitError
 from kerf_bending import plan_kerfs
+from numeric_limits import bounded_count
 
 
 def relieved_rectangle(x0,y0,x1,y1,cutter):
@@ -30,7 +31,7 @@ def add_curved_roof(layer,opts,shape_factory):
         kerf=plan_kerfs(radius,angle,thickness,opts['KerfToolDiameter'] or cutter,opts['KerfRemaining'],
                         opts['KerfTolerance'],opts['KerfMinWeb'],k,opts['kerf_tool_type'])
         neutral=kerf['neutral_radius'];developed=kerf['developed_length']
-    count=int(opts['KolPoShirine']) if opts['count_mode']==1 else max(1,round((developed/opts['DlinaShipa']-1)/2))
+    count=int(opts['KolPoShirine']) if opts['count_mode']==1 else bounded_count((developed/opts['DlinaShipa']-1)/2,100,'Расчётное количество шипов крышки',rounding='round')
     pitch=developed/(2*count+1);step=angle/(2*count+1)
     throat=2*radius*sin(step/2)
     if min(throat,pitch-2*gap)<cutter-0.0001:
@@ -148,7 +149,7 @@ def add_curved_roof(layer,opts,shape_factory):
         segments=opts['ProrKolPoShirine'];bridge=opts['ProrMezduLin']
         cut_length=(end-start-(segments+1)*bridge)/segments;pitch=cut_length+bridge
         if developed<=2*margin:raise ValueError('Мало места для гибких прорезей: уменьшите толщину крышки или отключите прорези.')
-        rows=max(1,ceil((developed-2*margin)/opts['ProrMezduParal']))
+        rows=bounded_count((developed-2*margin)/opts['ProrMezduParal'],1000,'Ряды прорезей крышки',rounding='ceil')
         if rows>1000:raise ValueError('Слишком много рядов прорезей крышки: увеличьте шаг.')
         for row in range(rows+1):
             y=margin+(developed-2*margin)*row/rows
