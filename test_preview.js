@@ -12,7 +12,7 @@ for (const mount of [0,1,2]) for (const bottom of [false,true]) for (let mode = 
     value: String(mode), selectedIndex:mode, options:names.map(text=>({text}))
   });
   Object.assign(document.getElementById('roof_mount'), {value:String(mount),selectedIndex:mount,options:[{text:'С отступом в закрытые пазы торцов'},{text:'Накладная с фиксаторами'},{text:'Несквозные пропилы (как на фото)'}]});
-  for (const [id,value] of Object.entries({dlinna:200,shirina:100,visota:100,dMaterial:4,DMaterialDna:4,RoofRadius:50,RoofThickness:4,BendFactor:0.5,RoofInset:8,RoofOverhang:8,dFreza:4,KerfRemaining:0.6,KerfTolerance:0.2,KerfMinWeb:1}))
+  for (const [id,value] of Object.entries({dlinna:200,shirina:100,visota:100,dMaterial:4,DMaterialDna:4,RoofRadius:50,RoofThickness:4,BendFactor:0.5,RoofInset:8,RoofOverhang:8,dFreza:4,KerfRemaining:0.6,KerfTolerance:mode>=9?2:0.2,KerfMinWeb:1}))
     document.getElementById(id).value=String(value);
   document.getElementById('bottom_in_grooves').checked=bottom;
   const context = vm.createContext({document,window:{setInterval(){}}});
@@ -85,5 +85,17 @@ for (const mount of [0,1,2]) for (const bottom of [false,true]) for (let mode = 
 
     }
   }else assert.equal(context.chooseCutPattern(2),false);
+  if(mode===9&&mount===0&&!bottom){
+    for(const [id,value] of Object.entries({shirina:300,dlinna:300,visota:200,dMaterial:3,DMaterialDna:3,dFreza:3,Zazor:.05,SmeshenieDno:5,KerfRemaining:1,KerfTolerance:.2,KerfMinWeb:1,KerfToolDiameter:8,kerf_tool_type:1,KolPoShirine:49,roof_cut_type:2}))document.getElementById(id).value=String(value);
+    Object.assign(document.getElementById('count_mode'),{value:'1',selectedIndex:1,options:[{text:'По длине паза'},{text:'По количеству пазов'}]});
+    document.getElementById('auto_joints').checked=true;fields.bottom_in_grooves.checked=true;fields.kerf_auto_remaining.checked=false;fields.kerf_same_tool.checked=false;
+    context.updateDimensions(true);assert.ok(fields.kerfSummary.textContent.includes('Расчёт невозможен'));
+    fields.KerfTolerance.value='.3';context.updateDimensions(true);
+    assert.ok(fields.kerfSummary.textContent.includes('49 шипов'));assert.ok(fields.kerfSummary.textContent.includes('огранка 0.294 мм'));
+    fields.KerfToolDiameter.value='3';fields.kerf_tool_type.value='0';fields.KerfTolerance.value='.2';context.updateDimensions(true);
+    assert.ok(fields.kerfSummary.textContent.includes('60 шипов'));assert.ok(fields.kerfSummary.textContent.includes('огранка 0.196 мм'));
+    document.getElementById('auto_joints').checked=false;fields.KolPoShirine.value='3';context.updateDimensions(true);
+    assert.ok(fields.kerfSummary.textContent.includes('Расчёт невозможен'));assert.equal(fields.kerfDiagram.innerHTML,'');
+  }
 }
 console.log('Preview: all twelve modes, three roof variants and bottom checkbox passed (numeric Aspire option values).');

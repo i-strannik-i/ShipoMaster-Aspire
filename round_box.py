@@ -3,6 +3,7 @@ from math import pi,cos,sin,ceil,tan
 from types import SimpleNamespace
 from shapely.geometry import Point,Polygon,LineString,box
 from shapely import affinity
+from shapely import set_precision
 from shapely.ops import unary_union,substring
 from shapely.geometry.polygon import orient
 from curved_roof import relieved_rectangle
@@ -220,17 +221,28 @@ def build_round_box(o):
         # tabs first and then forcing an incompatible kerf grid into them.
         root=(cutter/2+.05)*(1-1/2**.5) if cutter else 0
         def fits(n):
-            p=C/n;m=max(1,ceil(p/kerf['pitch']))
+            p=C/n
             return (p/2>=max(2*cutter+2*gap,kerf['cutter']+2*root+.1)-1e-6
-                    and p/m>=kerf['effective_width']+o['KerfMinWeb']-1e-6 and n*m<=1000)
+                    and p>=kerf['effective_width']+o['KerfMinWeb']-1e-6
+                    and p<=kerf['max_pitch']+1e-6)
         candidates=[n for n in range(3,101) if fits(n)]
         if candidates:count=min(candidates,key=lambda n:(abs(n-count),n))
+        else:
+            minimum_pitch=2*max(2*cutter+2*gap,kerf['cutter']+2*root+.1)
+            minimum_facet=kerf['neutral_radius']*(1-cos(minimum_pitch/(2*kerf['neutral_radius'])))
+            raise CutterFitError([f'Нет допустимого количества шипов для фрезы пропилов Ø{kerf["cutter"]:g} мм и допуска огранки {o["KerfTolerance"]:g} мм.',
+                f'Минимальный шаг по ширине фрезы и корням {minimum_pitch:.3f} мм; допустимый шаг по изгибу не больше {kerf["max_pitch"]:.3f} мм.',
+                f'При таком минимальном шаге огранка не меньше {minimum_facet:.3f} мм. Увеличьте допуск огранки или уменьшите фрезу пропилов; проверьте минимальное ребро и размеры коробки.'],role='kerf')
     pitch=C/count;tab=pitch/2
     if min(tab,pitch-tab)<2*cutter+2*gap:
         raise CutterFitError(['Мало места для шипов по окружности: уменьшите их количество или диаметр фрезы.'])
     bands=[(i*pitch+pitch/4,i*pitch+3*pitch/4) for i in range(count)]
     seam_candidates=[]
     if kerf:
+        if pitch>kerf['max_pitch']+1e-6:
+            needed=ceil(C/kerf['max_pitch']-1e-9)
+            raise CutterFitError([f'Шаг пропилов после привязки к шипам {pitch:.3f} мм; по допуску огранки и закрытию канавки допустимо не больше {kerf["max_pitch"]:.3f} мм.',
+                f'Нужно не менее {needed} шипов по окружности. Включите автоподбор, увеличьте количество или измените допуск/инструмент.'],role='kerf')
         # Keep one main pass at each recess centre; do not add stopped
         # intermediate rows beneath the panel tabs. The seam pass is separate.
         subdivisions=max(1,ceil(pitch/kerf['pitch']))
@@ -420,6 +432,21 @@ def build_round_box(o):
             contours += [dict(closed=False,hole=False,points=list(affinity.translate(line,dx,dy).coords),**settings) for line in strokes]
             contours += [dict(closed=False,hole=False,seam_relief=True,points=list(affinity.translate(line,dx,dy).coords),**settings) for line in seam_strokes]
         for c in contours:c['points']=[[round(x,6),round(y,6)] for x,y in c['points']]
+        # Independent coordinate rounding can collapse sub-micron vertices
+        # into a self-touch, even though the source polygon is valid. Snap
+        # topology as a whole only for that case; preserve all normal output.
+        exported=Polygon(contours[0]['points'],[c['points'] for c in contours if c['closed'] and c['hole']])
+        if not exported.is_valid:
+            stable=set_precision(g,1e-6,mode='valid_output')
+            if (stable.geom_type!='Polygon' or not stable.is_valid
+                    or len(stable.interiors)!=len(g.interiors)
+                    or abs(stable.area-g.area)>.001 or stable.hausdorff_distance(g)>2e-6):
+                raise ValueError('Контур теряет корректность при выводе координат. Измените параметры соединения.')
+            closed_contours=[dict(closed=True,hole=False,points=[[round(x,6),round(y,6)] for x,y in stable.exterior.coords])]
+            closed_contours += [dict(closed=True,hole=True,points=[[round(x,6),round(y,6)] for x,y in ring.coords]) for ring in stable.interiors]
+            exported=Polygon(closed_contours[0]['points'],[c['points'] for c in closed_contours if c['hole']])
+            if not exported.is_valid:raise ValueError('Не удалось вывести корректный замкнутый контур.')
+            contours=closed_contours+[c for c in contours if not c['closed']]
         locks_in_part=(2*count if role!='wall' else 0) if closed else (4*count if role=='wall' else 0)
         parts.append(dict(name=f'{index+1:03d}_{role}',role=role,thickness=thickness,origin=[dx,dy],contours=contours,area=g.area,joint_lock_count=locks_in_part if press_locks else 0))
         cursor+=x1-x0+10

@@ -17,7 +17,7 @@ class RoundJointLockTests(unittest.TestCase):
     def test_open_edge_notches_have_adjustable_locks_in_the_wall(self):
         for mode,W,L in ((9,300,300),(10,200,300),(10,300,200),(11,200,300),(11,300,200)):
             options=dict(mode=mode,shirina=W,dlinna=L,visota=40,dMaterial=3,dFreza=3,
-                Zazor=.05,bottom_in_grooves=False,roof_cut_type=2,kerf_auto_remaining=False,
+                Zazor=.05,bottom_in_grooves=False,roof_cut_type=2,KerfTolerance=2,kerf_auto_remaining=False,
                 KerfRemaining=1,KerfToolDiameter=6,kerf_tool_type=1)
             plain=build(options|{'joint_locks':False});previous_area=0
             for press in (.05,.1,.2,.3,.5):
@@ -65,7 +65,7 @@ class RoundJointLockTests(unittest.TestCase):
         for mode,W,L,n in ((9,300,300,48),(10,200,300,32),(10,300,200,32),
                            (11,200,300,32),(11,300,200,32)):
             options=dict(mode=mode,shirina=W,dlinna=L,visota=200,dMaterial=3,dFreza=3,
-                Zazor=.05,bottom_in_grooves=True,roof_cut_type=2,count_mode=1,KolPoShirine=n,
+                Zazor=.05,bottom_in_grooves=True,roof_cut_type=2,KerfTolerance=2,count_mode=1,KolPoShirine=n,
                 kerf_auto_remaining=False,KerfRemaining=1,KerfToolDiameter=6,kerf_tool_type=1)
             plain=build(options|{'joint_locks':False})
             self.assertEqual(plain['joint_lock_count'],0)

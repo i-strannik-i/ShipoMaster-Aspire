@@ -46,6 +46,7 @@ def plan_kerfs(radius, angle, thickness, diameter, remaining, tolerance, min_web
     rotation = angle / count
     closure = None if tool_shape else 2 * lever * tan(rotation / 2)
     return dict(kind='blind_kerf', side='inside', depth=depth, remaining=remaining,
+                max_pitch=neutral*min(max_rotation,facet_rotation),
                 thickness=thickness, cutter=diameter, neutral_radius=neutral,
                 developed_length=developed, count=count, pitch=pitch, rib=rib,
                 end_margin=rib/2, closure=closure, gap_after_bend=None if tool_shape else opening-closure,

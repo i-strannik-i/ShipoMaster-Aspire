@@ -33,11 +33,11 @@ def cases():
 
 def extra_kerf_cases():
     for mode,W,L in ((9,300,300),(10,200,300),(10,300,200),(11,200,300),(11,300,200)):
-        for t,diameter,shape,bottom in product((3,4,6,9),(2,3,4,6,8,10),(0,1),range(2)):
+        for t,diameter,shape,bottom,tolerance in product((3,4,6,9),(2,3,4,6,8,10),(0,1),range(2),(.2,2)):
             if shape==0 and diameter not in (2,3,4,6) or shape==1 and diameter not in (6,8,10):continue
             yield dict(mode=mode,shirina=W,dlinna=L,visota=200,dMaterial=t,dFreza=3,
                        roof_cut_type=2,kerf_auto_remaining=False,KerfRemaining=1,
-                       KerfToolDiameter=diameter,kerf_tool_type=shape,bottom_in_grooves=bool(bottom))
+                       KerfToolDiameter=diameter,kerf_tool_type=shape,bottom_in_grooves=bool(bottom),KerfTolerance=tolerance)
 
 
 def audit(options):
@@ -63,6 +63,8 @@ def audit(options):
                 expected=2*land+(2*pi-2*land/rs)*rk
                 assert abs(path.length-expected)<1e-6,'Independent circle arc mismatch'
             if k:
+                assert k['facet_error']<=k['tolerance']+1e-6,'Final kerf pitch exceeds facet tolerance'
+                assert k['closure'] is None or k['closure']<=k['effective_width']+1e-6,'Final kerf pitch closes before required bend'
                 assert abs(k['depth']+k['remaining']-o['dMaterial'])<1e-6
                 assert k['rib']>=o['KerfMinWeb']-1e-6
                 assert abs(k['cutter']-(o['KerfToolDiameter'] or o['dFreza']))<1e-6

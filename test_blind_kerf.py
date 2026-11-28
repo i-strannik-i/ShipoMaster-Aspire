@@ -26,7 +26,7 @@ class BlindKerfTests(unittest.TestCase):
     def test_actual_ball_tool_and_manual_skin_for_round_and_both_ovals(self):
         for mode in (9,10,11):
             result=build(dict(mode=mode,shirina=300,dlinna=400,visota=200,dMaterial=3,dFreza=3,
-                bottom_in_grooves=True,roof_cut_type=2,kerf_auto_remaining=False,KerfRemaining=1,
+                bottom_in_grooves=True,roof_cut_type=2,KerfTolerance=2,kerf_auto_remaining=False,KerfRemaining=1,
                 KerfToolDiameter=6,kerf_tool_type=1))
             verify(result);plan=result['round_box']['kerf']
             self.assertEqual(result['options']['dFreza'],3)

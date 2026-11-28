@@ -12,7 +12,7 @@ function calculateBlindKerf(radius,angle,thickness,diameter,remaining,tolerance,
   if(count>1000)throw new Error('Более 1000 пропилов: увеличьте допуск огранки.');
   var developed=neutral*angle,pitch=developed/count,rib=pitch-opening;
   if(rib<minWeb-0.000001)throw new Error('Ребро '+rib.toFixed(3)+' мм меньше минимума '+minWeb+' мм. Уменьшите фрезу или увеличьте допуск огранки.');
-  return {depth:depth,remaining:remaining,thickness:thickness,cutter:diameter,effective_width:opening,tool_shape:toolShape?'ball_nose':'end_mill',count:count,pitch:pitch,rib:rib,developed_length:developed};
+  return {depth:depth,remaining:remaining,thickness:thickness,cutter:diameter,effective_width:opening,tool_shape:toolShape?'ball_nose':'end_mill',count:count,pitch:pitch,max_pitch:neutral*Math.min(maxRotation,facetRotation),neutral_radius:neutral,tolerance:tolerance,rib:rib,developed_length:developed};
 }
 function blindKerfDiagram(plan){
   var depthHeight=120*plan.depth/plan.thickness,cutWidth=70*(plan.effective_width||plan.cutter)/plan.pitch;
@@ -331,19 +331,20 @@ function roundBoxPreview(v,host,mode){
     if(!manualCount||document.getElementById('auto_joints').checked){
       var bestCount=null,bestDistance=Infinity,rootKeep=(v.dFreza/2+.05)*(1-1/Math.sqrt(2));
       for(var candidate=3;candidate<=100;candidate++){
-        var pCandidate=C/candidate,mCandidate=Math.max(1,Math.ceil(pCandidate/plan.pitch));
-        if(pCandidate/2>=Math.max(2*v.dFreza+2*fitGap,plan.cutter+2*rootKeep+.1)-0.000001&&pCandidate/mCandidate>=plan.effective_width+v.KerfMinWeb-0.000001&&candidate*mCandidate<=1000&&Math.abs(candidate-jointCount)<bestDistance){bestCount=candidate;bestDistance=Math.abs(candidate-jointCount);}
+        var pCandidate=C/candidate;
+        if(pCandidate/2>=Math.max(2*v.dFreza+2*fitGap,plan.cutter+2*rootKeep+.1)-0.000001&&pCandidate>=plan.effective_width+v.KerfMinWeb-0.000001&&pCandidate<=plan.max_pitch+0.000001&&Math.abs(candidate-jointCount)<bestDistance){bestCount=candidate;bestDistance=Math.abs(candidate-jointCount);}
       }
-      if(bestCount!==null)jointCount=bestCount;
+      if(bestCount!==null)jointCount=bestCount;else throw new Error('Нет допустимого шага под фрезу и допуск огранки. Увеличьте допуск огранки или уменьшите фрезу пропилов.');
     }
     var jointPitch=C/jointCount,subdivisions=Math.max(1,Math.ceil(jointPitch/plan.pitch)),rootIntrusion=(v.dFreza/2+.05)*(1-1/Math.sqrt(2));
     if(jointPitch/2<plan.cutter+2*rootIntrusion+.1-0.000001)throw new Error('Фреза пропилов не проходит между шипами и разгрузками. Уменьшите количество шипов или фрезу пропилов.');
+    if(jointPitch>plan.max_pitch+0.000001)throw new Error('Шаг '+jointPitch.toFixed(3)+' мм превышает допустимый '+plan.max_pitch.toFixed(3)+' мм по огранке/закрытию канавки. Включите автоподбор или измените количество шипов.');
     subdivisions=1;plan.pitch=jointPitch;plan.rib=plan.pitch-plan.effective_width;
     if(plan.rib<v.KerfMinWeb-0.000001)throw new Error('Согласованный с шипами шаг не оставляет минимальное ребро. Измените количество шипов или фрезу пропилов.');
     plan.count=0;var phase=grooves?0:jointPitch/2;
     for(var j=0;j<jointCount*subdivisions;j++){var position=(j*plan.pitch+phase)%C;if(position>=land+plan.cutter/2+.05&&position<=C-land-plan.cutter/2-.05)plan.count++;}
 
-    document.getElementById('kerfSummary').textContent='СТЕНКА: '+(plan.tool_shape==='ball_nose'?'Ball Nose':'End Mill')+' Ø'+plan.cutter+' мм; ширина у поверхности '+plan.effective_width.toFixed(3)+' мм. Глубина '+plan.depth.toFixed(3)+' мм; остаток '+plan.remaining.toFixed(3)+' мм. '+jointCount+' шипов; '+plan.count+' основных рядов; шаг '+plan.pitch.toFixed(3)+' мм. Основные пропилы — по центрам промежутков между шипами. Под шипами промежуточных укороченных пропилов нет. Возле обоих краёв стыка добавляются проходы с защитой головок, приёмных гнёзд и корней. Дополнительные проходы рассчитываются при построении. Длина — по оставленному слою, с отдельным учётом цельных участков возле замка.';
+    document.getElementById('kerfSummary').textContent='СТЕНКА: '+(plan.tool_shape==='ball_nose'?'Ball Nose':'End Mill')+' Ø'+plan.cutter+' мм; ширина у поверхности '+plan.effective_width.toFixed(3)+' мм. Глубина '+plan.depth.toFixed(3)+' мм; остаток '+plan.remaining.toFixed(3)+' мм. '+jointCount+' шипов; '+plan.count+' основных рядов; шаг '+plan.pitch.toFixed(3)+' мм; огранка '+(plan.neutral_radius*(1-Math.cos(plan.pitch/plan.neutral_radius/2))).toFixed(3)+' мм при допуске '+plan.tolerance.toFixed(3)+' мм. Основные пропилы — по центрам промежутков между шипами. Под шипами промежуточных укороченных пропилов нет. Возле обоих краёв стыка добавляются проходы с защитой головок, приёмных гнёзд и корней. Дополнительные проходы рассчитываются при построении. Длина — по оставленному слою, с отдельным учётом цельных участков возле замка.';
     document.getElementById('kerfDiagram').innerHTML=blindKerfDiagram(plan);
   }catch(e){msg=' Расчёт невозможен: '+e.message;document.getElementById('kerfSummary').textContent=msg;document.getElementById('kerfDiagram').innerHTML='';}}
   var summary=name+(oval?': ширина '+D+' мм, длина '+L+ ' мм':': наружный диаметр '+D+' мм')+', высота '+H+' мм. Развёртка стенки ≈ '+C.toFixed(2)+' × '+H+' мм (без выступа шипов стыка). Две плоские панели толщиной '+bt+' мм. '+(grooves?'Закрытые пазы в дне и крышке; шипы на стенке. Наружная перемычка не менее '+bridge+' мм.':'Дно и крышка в краевые вырезы.')+' Стык — пазловые замки без клея.'+(mode===11&&D!==L?' Шов на прямой стороне.':'')+msg;

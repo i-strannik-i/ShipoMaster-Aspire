@@ -31,7 +31,7 @@ class SeamCountTests(unittest.TestCase):
                 with self.subTest(mode=mode,diameter=diameter):
                     r=build(dict(mode=mode,shirina=300,dlinna=400,visota=200,dMaterial=3,dFreza=3,
                         Zazor=.05,bottom_in_grooves=True,SmeshenieDno=5,auto_joints=True,count_mode=1,
-                        KolPoVisote=11,KolPoShirine=49,LockInterference=.2,roof_cut_type=2,
+                        KolPoVisote=11,KolPoShirine=49,LockInterference=.2,roof_cut_type=2,KerfTolerance=2,
                         kerf_auto_remaining=False,KerfRemaining=1,KerfToolDiameter=diameter,kerf_tool_type=tool))
                     verify(r)
                     self.assertEqual(r['round_box']['seam']['count'],11)
@@ -39,7 +39,7 @@ class SeamCountTests(unittest.TestCase):
 
     def test_manual_count_changes_only_seam(self):
         options=dict(mode=9,shirina=300,visota=200,dMaterial=3,dFreza=3,Zazor=.05,
-            bottom_in_grooves=True,auto_joints=False,count_mode=1,KolPoShirine=48,roof_cut_type=2,
+            bottom_in_grooves=True,auto_joints=False,count_mode=1,KolPoShirine=48,roof_cut_type=2,KerfTolerance=2,
             kerf_auto_remaining=False,KerfRemaining=1,KerfToolDiameter=8,kerf_tool_type=1)
         results=[]
         for count in (3,7,11,12):

@@ -11,7 +11,7 @@ from round_box import seam_relief_paths
 
 def options(**extra):
     return dict(mode=9,shirina=300,dlinna=300,visota=100,dMaterial=3,dFreza=3,
-        Zazor=.05,bottom_in_grooves=True,roof_cut_type=2,count_mode=1,KolPoShirine=48,
+        Zazor=.05,bottom_in_grooves=True,roof_cut_type=2,KerfTolerance=2,count_mode=1,KolPoShirine=48,
         kerf_auto_remaining=False,KerfRemaining=1,KerfToolDiameter=6,kerf_tool_type=1)|extra
 
 

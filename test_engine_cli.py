@@ -13,9 +13,16 @@ ENGINE = Path(__file__).parent / 'bin' / 'ShipoMasterEngine.exe'
 
 @unittest.skipUnless(ENGINE.exists(), 'Build the engine EXE first')
 class EngineCliTests(unittest.TestCase):
+    def test_ellipse_output_remains_valid_after_coordinate_rounding(self):
+        with tempfile.TemporaryDirectory() as temp:
+            r=self.run_engine(Path(temp),'mode=10\nshirina=200\ndlinna=300\nvisota=200\ndMaterial=9\ndFreza=3\nroof_cut_type=2\nkerf_auto_remaining=false\nKerfRemaining=1\nKerfToolDiameter=2\nkerf_tool_type=0\nbottom_in_grooves=false\nKerfTolerance=2\n')
+            self.assertTrue(r['ok'],r)
+            self.assertEqual(r['version'],VERSION)
+            verify(r)
+
     def test_blind_300_by_200_wall_respects_remaining_and_seam(self):
         with tempfile.TemporaryDirectory() as temp:
-            r=self.run_engine(Path(temp),'mode=9\nshirina=300\nvisota=200\ndMaterial=3\ndFreza=3\nbottom_in_grooves=true\nroof_cut_type=2\nkerf_auto_remaining=false\nKerfRemaining=1\nKerfToolDiameter=6\nkerf_tool_type=1\ncount_mode=1\nKolPoShirine=49\n')
+            r=self.run_engine(Path(temp),'KerfTolerance=2\nmode=9\nshirina=300\nvisota=200\ndMaterial=3\ndFreza=3\nbottom_in_grooves=true\nroof_cut_type=2\nkerf_auto_remaining=false\nKerfRemaining=1\nKerfToolDiameter=6\nkerf_tool_type=1\ncount_mode=1\nKolPoShirine=49\n')
             self.assertTrue(r['ok'],r)
             self.assertAlmostEqual(r['round_box']['developed_length'],878.1674039264,places=6)
             self.assertEqual(r['round_box']['kerf']['length_reference'],'kerfed_skin_and_solid_seam')
@@ -23,7 +30,7 @@ class EngineCliTests(unittest.TestCase):
 
     def test_three_mm_round_box_closed_panel_slots(self):
         with tempfile.TemporaryDirectory() as temp:
-            r=self.run_engine(Path(temp),'mode=9\nshirina=300\nvisota=100\ndMaterial=3\ndFreza=3\nbottom_in_grooves=true\ncount_mode=1\nKolPoShirine=49\n')
+            r=self.run_engine(Path(temp),'KerfTolerance=2\nmode=9\nshirina=300\nvisota=100\ndMaterial=3\ndFreza=3\nbottom_in_grooves=true\ncount_mode=1\nKolPoShirine=49\n')
             self.assertTrue(r['ok'],r)
             verify(r)
             self.assertEqual(r['version'],VERSION)
@@ -37,7 +44,7 @@ class EngineCliTests(unittest.TestCase):
             for mode in (10,11):
                 for pattern in (0,1,2):
                     folder=Path(temp)/f'{mode}_{pattern}';folder.mkdir()
-                    r=self.run_engine(folder,f'mode={mode}\nshirina=200\ndlinna=300\nvisota=120\nroof_cut_type={pattern}\nbottom_in_grooves=true\nexport_dir={folder}\n')
+                    r=self.run_engine(folder,f'KerfTolerance=2\nmode={mode}\nshirina=200\ndlinna=300\nvisota=120\nroof_cut_type={pattern}\nbottom_in_grooves=true\nexport_dir={folder}\n')
                     self.assertTrue(r['ok'],r);verify(r)
                     self.assertEqual(r['version'],VERSION)
                     self.assertEqual(r['options']['dlinna'],300)
@@ -53,7 +60,7 @@ class EngineCliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             for pattern in (0,1,2):
                 folder=Path(temp)/str(pattern);folder.mkdir()
-                r=self.run_engine(folder,f'mode=9\nshirina=200\nvisota=120\nroof_cut_type={pattern}\nbottom_in_grooves=true\nexport_dir={folder}\n')
+                r=self.run_engine(folder,f'KerfTolerance=2\nmode=9\nshirina=200\nvisota=120\nroof_cut_type={pattern}\nbottom_in_grooves=true\nexport_dir={folder}\n')
                 self.assertTrue(r['ok'],r);self.assertEqual(r['version'],VERSION)
                 verify(r);self.assertEqual(len(r['parts']),3)
                 self.assertEqual(r['round_box']['joint_type'],'wall_tabs_panel_mortises')

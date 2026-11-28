@@ -1,4 +1,4 @@
-# Установка ШипоМастер Aspire 1.12.9
+# Установка ШипоМастер Aspire 1.12.10
 
 ## Совместимость
 
@@ -9,7 +9,7 @@
 
 ## Обычная установка
 
-1. Скачайте `ShipoMaster_Aspire_1.12.9.vgadget` из [Releases](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases/latest), раздел **Assets**.
+1. Скачайте `ShipoMaster_Aspire_1.12.10.vgadget` из [Releases](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases/latest), раздел **Assets**.
 2. Сохраните файл с расширением `.vgadget`. Не выбирайте архив Source code для обычной установки.
 3. В Aspire откройте **Gadgets → Install New Gadget…**.
 4. Выберите файл `.vgadget` и дождитесь установки.

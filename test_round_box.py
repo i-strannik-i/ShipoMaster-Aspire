@@ -19,7 +19,7 @@ class RoundBoxTests(unittest.TestCase):
             for diameter,tool_type in ((2,0),(3,0),(4,0),(6,0),(6,1),(8,1),(10,1)):
                 with self.subTest(mode=mode,W=W,L=L,diameter=diameter,tool_type=tool_type):
                     result=build(dict(mode=mode,shirina=W,dlinna=L,visota=50,dMaterial=3,dFreza=3,
-                        Zazor=.05,bottom_in_grooves=True,roof_cut_type=2,kerf_auto_remaining=False,
+                        Zazor=.05,bottom_in_grooves=True,roof_cut_type=2,KerfTolerance=2,kerf_auto_remaining=False,
                         KerfRemaining=1,KerfToolDiameter=diameter,kerf_tool_type=tool_type))
                     verify(result);part=result['parts'][0];m=result['round_box'];k=m['kerf'];bt=3
                     cuts=[LineString([(x-part['origin'][0],y-part['origin'][1]) for x,y in c['points']])
@@ -42,7 +42,7 @@ class RoundBoxTests(unittest.TestCase):
             lengths=[]
             for remaining in (.45,1,2.4):
                 result=build(dict(mode=mode,shirina=W,dlinna=L,visota=200,dMaterial=3,dFreza=3,
-                                  bottom_in_grooves=True,roof_cut_type=2,kerf_auto_remaining=False,KerfRemaining=remaining))
+                                  bottom_in_grooves=True,roof_cut_type=2,KerfTolerance=2,kerf_auto_remaining=False,KerfRemaining=remaining))
                 verify(result);m=result['round_box'];k=m['kerf'];lengths.append(m['developed_length'])
                 self.assertAlmostEqual(k['remaining'],remaining)
                 self.assertAlmostEqual(k['depth'],3-remaining)
@@ -54,7 +54,7 @@ class RoundBoxTests(unittest.TestCase):
 
     def test_300_mm_panel_actual_slot_radius_matches_piecewise_neutral_path(self):
         result=build(dict(mode=9,shirina=300,visota=200,dMaterial=3,dFreza=3,
-                          bottom_in_grooves=True,roof_cut_type=2,count_mode=1,KolPoShirine=49,joint_locks=False,
+                          bottom_in_grooves=True,roof_cut_type=2,KerfTolerance=2,count_mode=1,KolPoShirine=49,joint_locks=False,
                           kerf_auto_remaining=False,KerfRemaining=1))
         panel=result['parts'][1];m=result['round_box']
         g=affinity.translate(shape(panel),-panel['origin'][0],-panel['origin'][1])
@@ -81,7 +81,7 @@ class RoundBoxTests(unittest.TestCase):
             for W,L in ((200,300),(300,200)):
                 for pattern in (0,1,2):
                     with self.subTest(mode=mode,W=W,L=L,pattern=pattern):
-                        r=build(dict(mode=mode,shirina=W,dlinna=L,visota=120,roof_cut_type=pattern,bottom_in_grooves=True,joint_locks=False))
+                        r=build(dict(mode=mode,shirina=W,dlinna=L,visota=120,roof_cut_type=pattern,KerfTolerance=2,bottom_in_grooves=True,joint_locks=False))
                         verify(r);m=r['round_box'];wall,bottom,lid=r['parts']
                         outer=outline_for_mode(mode,W,L)
                         path=self.path(r)
@@ -118,7 +118,7 @@ class RoundBoxTests(unittest.TestCase):
     def test_three_parts_and_matching_angular_joints(self):
         for pattern in (0,1,2):
             for grooves in (False,True):
-                r=build(dict(mode=9,shirina=200,visota=120,roof_cut_type=pattern,bottom_in_grooves=grooves))
+                r=build(dict(mode=9,shirina=200,visota=120,roof_cut_type=pattern,KerfTolerance=2,bottom_in_grooves=grooves))
                 m=r['round_box'];o=r['options'];wall,bottom,lid=r['parts']
                 self.assertEqual([p['role'] for p in r['parts']],['wall','bottom','lid'])
                 self.assertAlmostEqual(m['developed_length'],self.path(r).length)
@@ -157,8 +157,12 @@ class RoundBoxTests(unittest.TestCase):
                 self.assertEqual(actual['parts'],expected['parts'])
 
     def test_count_and_thickness_controls(self):
-        r=build(dict(mode=9,shirina=300,dMaterial=6,bottom_same=False,DMaterialDna=9,count_mode=1,KolPoShirine=8))
+        options=dict(mode=9,shirina=300,dMaterial=6,bottom_same=False,DMaterialDna=9,count_mode=1,KolPoShirine=8)
+        r=build(options|dict(KolPoVisote=2))
         self.assertEqual(r['round_box']['tab_count'],8)
+        self.assertEqual(r['round_box']['seam']['count'],2)
+        with self.assertRaisesRegex(ValueError,'не более 2'):
+            build(options|dict(KolPoVisote=3))
         self.assertEqual([p['thickness'] for p in r['parts']],[6,9,9])
         self.assertAlmostEqual(r['round_box']['neutral_radius'],147)
 
