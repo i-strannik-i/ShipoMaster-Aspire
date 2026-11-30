@@ -76,7 +76,11 @@ class RoundJointLockTests(unittest.TestCase):
                     if mode==9 and press==.1:
                         native=LuaRuntime().execute('return '+lua(result))
                         self.assertEqual(native.round_box.lock_contacts[1][1][1][1],result['round_box']['lock_contacts'][0][0][0][0])
-                    self.assertEqual(result['parts'][0]['contours'],plain['parts'][0]['contours'])
+                    # The common setting now also adds press ribs to the seam.
+                    current=shape(result['parts'][0]);old_wall=shape(plain['parts'][0])
+                    ox,oy=result['parts'][0]['origin'];C=result['round_box']['developed_length']
+                    middle=box(ox+1,oy-1,ox+C-result['round_box']['seam']['land']-1,oy+201)
+                    self.assertLess(current.intersection(middle).symmetric_difference(old_wall.intersection(middle)).area,1e-5)
                     m=result['round_box'];self.assertEqual(m['bands'],plain['round_box']['bands'])
                     self.assertEqual(m['developed_length'],plain['round_box']['developed_length'])
                     self.assertEqual(m['kerf'],plain['round_box']['kerf'])

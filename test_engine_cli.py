@@ -72,6 +72,26 @@ class EngineCliTests(unittest.TestCase):
             r=self.run_engine(folder,'mode=9\ntask=box_assembly\n')
             self.assertTrue(r['ok'],r);self.assertTrue(r['info']['assembly'])
 
+    def test_existing_lock_control_presses_round_and_oval_seams_in_built_engine(self):
+        from shapely.geometry import box
+        from shapely import affinity
+        from test_book_wall_grooves import shape
+        with tempfile.TemporaryDirectory() as temp:
+            for mode in (9,10,11):
+                for closed in (False,True):
+                    text=f'mode={mode}\nshirina=200\ndlinna=300\nvisota=100\ndMaterial=3\ndFreza=3\nZazor=.05\nroof_cut_type=0\nbottom_in_grooves={str(closed).lower()}\n'
+                    plain=self.run_engine(Path(temp),text+'joint_locks=false\n')
+                    pressed=self.run_engine(Path(temp),text+'joint_locks=true\nLockInterference=.2\n')
+                    self.assertTrue(plain['ok'],plain);self.assertTrue(pressed['ok'],pressed);verify(pressed)
+                    m=pressed['round_box'];seam=m['seam'];self.assertEqual(seam['lock_interference'],.2)
+                    self.assertEqual(m['developed_length'],plain['round_box']['developed_length'])
+                    def local(result):
+                        part=result['parts'][0];return affinity.translate(shape(part),-part['origin'][0],-part['origin'][1])
+                    tongue=local(plain).intersection(box(-seam['depth']-1,0,-1e-6,100))
+                    seated=affinity.translate(tongue,m['developed_length'],0)
+                    overlap=local(pressed).intersection(seated)
+                    self.assertEqual(len(overlap.geoms),2*seam['count'])
+
     def run_engine(self, folder, text):
         request = folder / 'request.txt'
         output = folder / 'result.lua'

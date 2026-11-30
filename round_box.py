@@ -156,7 +156,7 @@ class BendPath:
         return p,tangent,normal,offset
 
 
-def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
+def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interference=0):
     """Rounded T heads engage in-plane; assembly is through the sheet thickness."""
     dimensions=seam_dimensions(thickness,cutter,gap)
     radius,neck,head,head_depth,depth=[dimensions[k] for k in ('radius','neck','head','head_depth','depth')]
@@ -166,7 +166,7 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
     if not 1<=count<=maximum or length<6*depth:
         raise CutterFitError(['Не хватает места для широких замков стыка. Увеличьте высоту/размер коробки или уменьшите фрезу.'])
     centres=[low+(i+.5)*(high-low)/count for i in range(count)]
-    tongues=[];receivers=[]
+    tongues=[];receivers=[];lock_contacts=[]
     for y in centres:
         # Round the head so an internal profile can machine its matching cavity.
         head_shape=box(-depth,y-head/2,-depth+head_depth,y+head/2)
@@ -187,6 +187,14 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
         cavity=cavity.buffer(-radius,quad_segs=64).buffer(radius,quad_segs=64)
         if not cavity.buffer(1e-5).covers(seated):
             raise CutterFitError(['Фреза не обходит головку замка стыка. Уменьшите фрезу или увеличьте зазор.'])
+        if interference>0:
+            # Measure press fit against the actual head, independently of the
+            # clearance around the remaining seam. Use the existing setting.
+            x=length-depth+head_depth/2
+            contacts=[((x,y-head/2),(0,1)),((x,y+head/2),(0,-1))]
+            cavity=curved_locked_cut(cavity,contacts,cutter,interference,
+                                     half_width=max(.1,min(cutter/2+interference,head_depth/2-.1)))
+            lock_contacts.append(contacts)
         wall=wall.union(tongue).difference(cavity)
         tongues.append(tongue);receivers.append(cavity)
     # Buffering a complex cavity can leave a few microns beyond its nominal
@@ -195,7 +203,8 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None):
     wall=wall.intersection(box(x0-1,y0-1,length-gap,y1+1))
     land=dimensions['land']
     return wall,dict(kind='puzzle_joint_no_glue',count=count,depth=depth,neck=neck,head=head,
-                     centres=centres,land=land,receiver_setback=gap,assembly='through_thickness_then_end_panels')
+                     centres=centres,land=land,receiver_setback=gap,lock_interference=interference,
+                     lock_contacts=lock_contacts,assembly='through_thickness_then_end_panels')
 
 
 def build_round_box(o,*,planning_only=False):
@@ -338,7 +347,8 @@ def build_round_box(o,*,planning_only=False):
     # End-panel edge notches also occupy the top/bottom bands when the
     # closed-mortise option is off. Keep all locking heads clear of both.
     seam_low=seam_plan['low'];seam_high=seam_plan['high']
-    wall,seam=puzzle_seam(wall,C,seam_low,seam_high,t,cutter,gap,count=seam_plan['count'])
+    wall,seam=puzzle_seam(wall,C,seam_low,seam_high,t,cutter,gap,count=seam_plan['count'],
+                          interference=o['LockInterference'] if press_locks else 0)
     seam.update(maximum_count=seam_plan['maximum'],minimum_pitch=seam_plan['minimum_pitch'],automatic=seam_plan['automatic'])
     seam['on_straight']=mode==11 and abs(D-L)>1e-6
     wall=wall.difference(unary_union(slots))
@@ -517,7 +527,7 @@ def round_assembly(result):
                  f'Шипы на стенке. Наружная перемычка панелей не менее {meta["outer_bridge"]:.2f} мм.' if closed else 'Краевые соединения без наружной удерживающей перемычки.',
                  ((('Панели: ' if closed else 'Краевые пазы стенки: ')+f'по два подминаемых выступа в пазе, натяг {meta["lock_interference"]:.2f} мм с торца.') if meta['press_locks'] else 'Подминаемые выступы соединений дна и крышки выключены.'),
                  '1. Обработать прорези с внутренней стороны. Проверить изгиб на пробнике.',
-                 f'Стык без клея: {seam["count"]} замков, глубина {seam["depth"]:.2f} мм. '+('Шов на прямой стороне.' if seam['on_straight'] else ''),
+                 f'Стык без клея: {seam["count"]} замков, глубина {seam["depth"]:.2f} мм, натяг {seam["lock_interference"]:.2f} мм с каждой стороны головки. '+('Шов на прямой стороне.' if seam['on_straight'] else ''),
                  '2. Согнуть стенку. Совместить головки и захваты со смещением по толщине.',
                  '3. Вывести края в одну поверхность; головки удерживают шов от расхождения.',
                  '4. Установить дно и крышку в закрытые пазы для ограничения смещения по толщине.' if closed else '4. Рекомендуются закрытые пазы панелей для ограничения смещения шва по толщине.',
