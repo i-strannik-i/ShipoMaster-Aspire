@@ -321,8 +321,9 @@ function roundBoxPreview(v,host,mode){
   var K=isFinite(v.BendFactor)?v.BendFactor:0.5,C=2*Math.PI*(D/2-edgeInset-t+K*t),msg='';
   var a=D/2,b=L/2,small=Math.min(a,b),large=Math.max(a,b),h=Math.pow((a-b)/(a+b),2),outerP=mode===10?Math.PI*(a+b)*(1+3*h/(10+Math.sqrt(4-3*h))):mode===11?2*Math.abs(D-L)+Math.PI*Math.min(D,L):Math.PI*D;
   var minR=(mode===10?small*small/large:small)-edgeInset-t;if(oval)C=outerP-2*Math.PI*(edgeInset+(1-K)*t);
-  if(pattern===2&&document.getElementById('kerf_auto_tolerance').checked){document.getElementById('kerfSummary').textContent='Шаг и количество прорезей рассчитываются по выбранным фрезам. Проверка — перед созданием.';return;}
-  if(pattern===2){try{var remaining=document.getElementById('kerf_auto_remaining').checked?t*0.15:v.KerfRemaining;
+  var automaticKerf=pattern===2&&document.getElementById('kerf_auto_tolerance').checked;
+  if(automaticKerf){document.getElementById('kerfSummary').textContent='Шаг и количество прорезей рассчитываются по выбранным фрезам. Проверка — перед созданием.';document.getElementById('kerfDiagram').innerHTML='';}
+  if(pattern===2&&!automaticKerf){try{var remaining=document.getElementById('kerf_auto_remaining').checked?t*0.15:v.KerfRemaining;
     if(document.getElementById('kerf_auto_remaining').checked)document.getElementById('KerfRemaining').value=remaining.toFixed(4);
     var plan=calculateBlindKerf(minR,2*Math.PI,t,v.KerfToolDiameter,remaining,v.KerfTolerance,v.KerfMinWeb,K,v.kerf_tool_type);
     var headDepth=Math.max(v.dFreza+2*fitGap,t,v.dFreza+0.1),seamDepth=Math.max(3*t,3*v.dFreza+2*fitGap,headDepth+v.dFreza+0.1),land=seamDepth+Math.max(2*t,2*v.dFreza);
@@ -352,6 +353,7 @@ function roundBoxPreview(v,host,mode){
     document.getElementById('kerfDiagram').innerHTML=blindKerfDiagram(plan);
   }catch(e){msg=' Расчёт невозможен: '+e.message;document.getElementById('kerfSummary').textContent=msg;document.getElementById('kerfDiagram').innerHTML='';}}
   var summary=name+(oval?': ширина '+D+' мм, длина '+L+ ' мм':': наружный диаметр '+D+' мм')+', высота '+H+' мм. Развёртка стенки ≈ '+C.toFixed(2)+' × '+H+' мм (без выступа шипов стыка). Две плоские панели толщиной '+bt+' мм. '+(grooves?'Закрытые пазы в дне и крышке; шипы на стенке. Наружная перемычка не менее '+bridge+' мм.':'Дно и крышка в краевые вырезы.')+' Стык — пазловые замки без клея.'+(mode===11&&D!==L?' Шов на прямой стороне.':'')+msg;
+  if(automaticKerf)summary=name+(oval?': ширина '+D+' мм, длина '+L+' мм':': наружный диаметр '+D+' мм')+', высота '+H+' мм. Размер развёртки рассчитывается при создании.';
   document.getElementById('roofSummary').textContent=summary;document.getElementById('previewCaption').textContent=summary;
   var topShape=mode===11?'<path d="M110 35 L240 35 A45 25 0 0 1 240 85 L110 85 A45 25 0 0 1 110 35" fill="#f4dfad" stroke="#456f83"/>':'<ellipse cx="175" cy="60" rx="110" ry="30" fill="#f4dfad" stroke="#456f83"/>';
   var sizeLabel=oval?D+' × '+L+' × '+H:'Ø '+D+' × '+H;

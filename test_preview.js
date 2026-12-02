@@ -85,6 +85,25 @@ for (const mount of [0,1,2]) for (const bottom of [false,true]) for (let mode = 
 
     }
   }else assert.equal(context.chooseCutPattern(2),false);
+  if(mode>=9){
+    fields.kerf_auto_tolerance.checked=true;
+    for(const pattern of [2,0,1,2]){
+      fields.assemblyPreview.innerHTML='<svg>STALE RECTANGULAR BOX</svg>';
+      fields.roof_cut_type.value=String(pattern);
+      fields.shirina.value='300';fields.dlinna.value='420';fields.visota.value='300';
+      fields.kerfDiagram.innerHTML='STALE DIAGRAM';
+      context.updateDimensions(true);
+      assert.ok(fields.assemblyPreview.innerHTML.includes('aria-label="'+names[mode]+'"'),'Automatic kerfs must render the selected shape');
+      assert.ok(!fields.assemblyPreview.innerHTML.includes('STALE'));
+      assert.ok(fields.previewCaption.textContent.includes('высота 300 мм'));
+      assert.ok(fields.assemblyPreview.innerHTML.includes(mode===9?'Ø 300 × 300':'300 × 420 × 300'));
+      if(pattern===2){assert.equal(fields.kerfDiagram.innerHTML,'');assert.ok(fields.previewCaption.textContent.includes('рассчитывается при создании'));}
+    }
+    fields.shirina.value='450';fields.visota.value='220';context.updateDimensions(true);
+    assert.ok(fields.assemblyPreview.innerHTML.includes(mode===9?'Ø 450 × 220':'450 × 420 × 220'));
+    fields.kerf_auto_tolerance.checked=false;
+  }
+
   if(mode===9&&mount===0&&!bottom){
     for(const [id,value] of Object.entries({shirina:300,dlinna:300,visota:200,dMaterial:3,DMaterialDna:3,dFreza:3,Zazor:.05,SmeshenieDno:5,KerfRemaining:1,KerfTolerance:.2,KerfMinWeb:1,KerfToolDiameter:8,kerf_tool_type:1,KolPoShirine:49,roof_cut_type:2}))document.getElementById(id).value=String(value);
     Object.assign(document.getElementById('count_mode'),{value:'1',selectedIndex:1,options:[{text:'По длине паза'},{text:'По количеству пазов'}]});
