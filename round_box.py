@@ -160,6 +160,7 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interfere
     """Rounded T heads engage in-plane; assembly is through the sheet thickness."""
     dimensions=seam_dimensions(thickness,cutter,gap)
     radius,neck,head,head_depth,depth=[dimensions[k] for k in ('radius','neck','head','head_depth','depth')]
+    head_depth+=2*interference
     minimum_pitch=head+cutter+max(.1,2*gap)
     maximum=min(100,int((high-low+1e-9)/minimum_pitch))
     if count is None:count=maximum
@@ -170,7 +171,7 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interfere
     for y in centres:
         # Round the head so an internal profile can machine its matching cavity.
         head_shape=box(-depth,y-head/2,-depth+head_depth,y+head/2)
-        head_shape=head_shape.buffer(-radius,quad_segs=64).buffer(radius,quad_segs=64)
+        head_shape=head_shape.buffer(-(radius+interference),quad_segs=64).buffer(radius+interference,quad_segs=64)
         stem=box(-depth+head_depth/2,y-neck/2,.001,y+neck/2)
         root=box(0,y-head/2-2*radius,4*radius,y+head/2+2*radius)
         tongue=head_shape.union(stem).union(root).buffer(radius,quad_segs=64).buffer(-radius,quad_segs=64)
@@ -179,31 +180,24 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interfere
         # Offset the actual receiving edge, not the artificial attachment
         # edge of a tongue clipped at x=0. Offsetting each clipped root first
         # left cusps between neighbouring reliefs, especially at large gaps.
-        # A common outside half-plane gives one straight face at length-gap.
+        # Panel clearance is separate from the continuous seam interference.
+        # The common outside half-plane avoids an artificial root offset.
         outside=box(length,-head-4*radius,length+depth+4*radius,high+head+4*radius)
-        cavity=seated.union(outside).buffer(gap,quad_segs=64)
+        cavity=seated.union(outside).buffer(-interference if interference>0 else gap,quad_segs=64)
         # The swept cutter disc is the actual removable area, not an ideal
         # sharp-cornered pocket. Reject a joint the selected cutter cannot fit.
         cavity=cavity.buffer(-radius,quad_segs=64).buffer(radius,quad_segs=64)
-        if not cavity.buffer(1e-5).covers(seated):
+        if interference<=0 and not cavity.buffer(1e-5).covers(seated):
             raise CutterFitError(['Фреза не обходит головку замка стыка. Уменьшите фрезу или увеличьте зазор.'])
-        if interference>0:
-            # Measure press fit against the actual head, independently of the
-            # clearance around the remaining seam. Use the existing setting.
-            x=length-depth+head_depth/2
-            contacts=[((x,y-head/2),(0,1)),((x,y+head/2),(0,-1))]
-            cavity=curved_locked_cut(cavity,contacts,cutter,interference,
-                                     half_width=max(.1,min(cutter/2+interference,head_depth/2-.1)))
-            lock_contacts.append(contacts)
         wall=wall.union(tongue).difference(cavity)
         tongues.append(tongue);receivers.append(cavity)
     # Buffering a complex cavity can leave a few microns beyond its nominal
     # common face. Enforce the receiving plane independently of those arcs.
     x0,y0,x1,y1=wall.bounds
-    wall=wall.intersection(box(x0-1,y0-1,length-gap,y1+1))
+    wall=wall.intersection(box(x0-1,y0-1,length-(0 if interference>0 else gap),y1+1))
     land=dimensions['land']
     return wall,dict(kind='puzzle_joint_no_glue',count=count,depth=depth,neck=neck,head=head,
-                     centres=centres,land=land,receiver_setback=gap,lock_interference=interference,
+                     centres=centres,land=land,head_depth=head_depth,receiver_setback=0 if interference>0 else gap,fit='continuous_interference' if interference>0 else 'clearance',lock_interference=interference,
                      lock_contacts=lock_contacts,assembly='through_thickness_then_end_panels')
 
 
@@ -531,7 +525,7 @@ def round_assembly(result):
                  f'Шипы на стенке. Наружная перемычка панелей не менее {meta["outer_bridge"]:.2f} мм.' if closed else 'Краевые соединения без наружной удерживающей перемычки.',
                  ((('Панели: ' if closed else 'Краевые пазы стенки: ')+f'по два подминаемых выступа в пазе, натяг {meta["lock_interference"]:.2f} мм с торца.') if meta['press_locks'] else 'Подминаемые выступы соединений дна и крышки выключены.'),
                  '1. Обработать прорези с внутренней стороны. Проверить изгиб на пробнике.',
-                 f'Стык без клея: {seam["count"]} замков, глубина {seam["depth"]:.2f} мм, натяг {seam["lock_interference"]:.2f} мм с каждой стороны головки. '+('Шов на прямой стороне.' if seam['on_straight'] else ''),
+                 f'Стык без клея: {seam["count"]} замков, глубина {seam["depth"]:.2f} мм, натяг {seam["lock_interference"]:.2f} мм по контуру головки. '+('Шов на прямой стороне.' if seam['on_straight'] else ''),
                  '2. Согнуть стенку. Совместить головки и захваты со смещением по толщине.',
                  '3. Вывести края в одну поверхность; головки удерживают шов от расхождения.',
                  '4. Установить дно и крышку в закрытые пазы для ограничения смещения по толщине.' if closed else '4. Рекомендуются закрытые пазы панелей для ограничения смещения шва по толщине.',

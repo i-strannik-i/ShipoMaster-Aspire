@@ -90,7 +90,7 @@ class EngineCliTests(unittest.TestCase):
                     tongue=local(plain).intersection(box(-seam['depth']-1,0,-1e-6,100))
                     seated=affinity.translate(tongue,m['developed_length'],0)
                     overlap=local(pressed).intersection(seated)
-                    self.assertEqual(len(overlap.geoms),2*seam['count'])
+                    self.assertEqual(len(overlap.geoms),seam['count'])
 
     def run_engine(self, folder, text):
         request = folder / 'request.txt'
@@ -204,7 +204,7 @@ class EngineCliTests(unittest.TestCase):
             self.assertTrue(result['ok'],result.get('error'));verify(result)
             wall=result['parts'][0];m=result['round_box'];outer=next(c for c in wall['contours'] if c['closed'] and not c['hole'])
             self.assertEqual(m['seam']['count'],9)
-            self.assertAlmostEqual(max(x-wall['origin'][0] for x,y in outer['points']),m['developed_length']-.55,delta=2e-6)
+            self.assertAlmostEqual(max(x-wall['origin'][0] for x,y in outer['points']),m['developed_length'],delta=2e-6)
 
     def test_closed_mortise_clearance_in_built_engine(self):
         from shapely.geometry import Polygon

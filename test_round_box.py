@@ -198,7 +198,7 @@ class RoundBoxTests(unittest.TestCase):
             seated=affinity.translate(tongues,C,0)
             # Enabled press locks intentionally contact both head flanks.
             overlap=seated.intersection(wall)
-            self.assertEqual(len(overlap.geoms),2*seam['count'])
+            self.assertEqual(len(overlap.geoms),seam['count'])
             self.assertEqual(seam['lock_interference'],r['options']['LockInterference'])
             # Pulling the ends apart circumferentially hits the shoulders.
             for tongue in tongues.geoms:

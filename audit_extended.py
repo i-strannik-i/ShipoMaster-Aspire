@@ -72,7 +72,7 @@ def check_result(result):
     if 'round_box' not in result:return
     o=result['options'];m=result['round_box'];wall=result['parts'][0];C=m['developed_length']
     outer=next(c for c in wall['contours'] if c['closed'] and not c['hole'])
-    assert abs(max(x-wall['origin'][0] for x,y in outer['points'])-(C-o['Zazor']))<3e-6,'Receiver face peak or wrong clearance'
+    assert abs(max(x-wall['origin'][0] for x,y in outer['points'])-(C-m['seam']['receiver_setback']))<3e-6,'Receiver face peak or wrong clearance'
     kerf=m.get('kerf')
     if kerf:
         assert abs(kerf['depth']+kerf['remaining']-o['dMaterial'])<1e-6,'Wrong blind depth/skin'

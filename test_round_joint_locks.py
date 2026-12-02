@@ -26,7 +26,12 @@ class RoundJointLockTests(unittest.TestCase):
                     m=result['round_box'];count=m['tab_count'];wall=result['parts'][0]
                     self.assertTrue(m['press_locks']);self.assertEqual(m['lock_contact_part'],'wall')
                     self.assertEqual([p['joint_lock_count'] for p in result['parts']],[4*count,0,0])
-                    self.assertEqual(result['parts'][1:],plain['parts'][1:])
+                    # The zero-gap seam changes the wall layout bounding width.
+                    # Compare panel geometry in its own coordinates.
+                    for new,old in zip(result['parts'][1:],plain['parts'][1:]):
+                        a=affinity.translate(shape(new),-new['origin'][0],-new['origin'][1])
+                        b=affinity.translate(shape(old),-old['origin'][0],-old['origin'][1])
+                        self.assertLess(a.symmetric_difference(b).area,1e-6)
                     self.assertEqual(m['bands'],plain['round_box']['bands'])
                     self.assertEqual(m['developed_length'],plain['round_box']['developed_length'])
                     self.assertEqual(m['kerf'],plain['round_box']['kerf'])

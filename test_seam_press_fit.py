@@ -13,26 +13,20 @@ class SeamPressFitTests(unittest.TestCase):
                 length=1500;height=300
                 plan=seam_joint_plan(height,stock,stock,cutter,gap)
                 base=box(0,stock,length,height-stock)
-                plain,nominal=puzzle_seam(base,length,plan['low'],plan['high'],stock,cutter,gap,count=plan['count'])
                 wall,seam=puzzle_seam(base,length,plan['low'],plan['high'],stock,cutter,gap,count=plan['count'],interference=press)
                 self.assertTrue(wall.is_valid);self.assertEqual(wall.geom_type,'Polygon')
                 check_profile_access(wall,cutter,'Стык')
-                tongue=plain.intersection(box(-seam['depth']-1,0,-1e-7,height))
-                seated=affinity.translate(tongue,length,0)
-                overlap=wall.intersection(seated)
-                self.assertEqual(overlap.geom_type,'MultiPolygon')
-                self.assertEqual(len(overlap.geoms),2*seam['count'])
-                for pair in seam['lock_contacts']:
-                    for point,direction in pair:
-                        rib=min(overlap.geoms,key=lambda r:r.distance(Point(point)))
-                        actual=max((x-point[0])*direction[0]+(y-point[1])*direction[1] for x,y in rib.exterior.coords)
-                        self.assertAlmostEqual(actual,press,delta=.002)
-                self.assertEqual(seam['centres'],nominal['centres'])
-                # The cut is simplified at 0.0002 mm; no outward cusp is allowed.
-                self.assertLessEqual(wall.bounds[2],length-gap+1e-8)
-                self.assertGreaterEqual(wall.bounds[2],length-gap-.0002)
-                # Nothing on the projecting head is enlarged or shortened.
-                self.assertLess(wall.intersection(box(-seam['depth']-1,0,-1e-7,height)).symmetric_difference(tongue).area,1e-5)
+                self.assertEqual(seam['fit'],'continuous_interference')
+                self.assertEqual(seam['lock_contacts'],[])
+                self.assertAlmostEqual(wall.bounds[2],length,delta=1e-6)
+                # Probe actual mating straight flanks and the end face, not
+                # a decorative bump. Each has the same inward interference.
+                for y in seam['centres']:
+                    x=length-seam['depth']+seam['head_depth']/2
+                    for point in (Point(x,y-seam['head']/2),Point(x,y+seam['head']/2),
+                                  Point(length-seam['depth'],y)):
+                        self.assertTrue(wall.covers(point))
+                        self.assertAlmostEqual(wall.boundary.distance(point),press,delta=.003)
 
     def test_disabled_or_zero_press_keeps_the_previous_clearance_joint(self):
         args=(box(0,3,1200,197),1200,7,193,3,3,.05)

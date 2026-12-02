@@ -39,7 +39,7 @@ class SeamReceiverFaceTests(unittest.TestCase):
                 self.assertEqual(m['seam']['count'],9)
                 outer=next(c for c in wall['contours'] if c['closed'] and not c['hole'])
                 maximum=max(x-origin[0] for x,y in outer['points'])
-                self.assertAlmostEqual(maximum,m['developed_length']-.55,delta=2e-6)
+                self.assertAlmostEqual(maximum,m['developed_length'],delta=2e-6)
 
 
 if __name__=='__main__':unittest.main()
