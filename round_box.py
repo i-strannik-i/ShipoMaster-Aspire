@@ -230,7 +230,7 @@ def build_round_box(o,*,planning_only=False):
     kerf=None
     if pattern==2:
         remaining=.15*t if o['kerf_auto_remaining'] else o['KerfRemaining']
-        kerf=plan_kerfs(r,2*pi,t,o['KerfToolDiameter'] or cutter,remaining,o['KerfTolerance'],o['KerfMinWeb'],o['BendFactor'],o['kerf_tool_type'])
+        kerf=plan_kerfs(r,2*pi,t,o['KerfToolDiameter'] or cutter,remaining,2*max(r,t) if o.get('kerf_auto_tolerance') else o['KerfTolerance'],o['KerfMinWeb'],o['BendFactor'],o['kerf_tool_type'])
     solid_offset=(1-o['BendFactor'])*t
     outer_inset=(1-o['BendFactor'])*(kerf['remaining'] if kerf else t)
     path=BendPath(mode,wall_outer,D,L,D/2-edge_inset,solid_offset,outer_inset,
@@ -261,7 +261,11 @@ def build_round_box(o,*,planning_only=False):
                     and p>=kerf['effective_width']+o['KerfMinWeb']-1e-6
                     and p<=kerf['max_pitch']+1e-6)
         candidates=[n for n in range(3,101) if fits(n)]
-        if candidates:count=min(candidates,key=lambda n:(abs(n-count),n))
+        if candidates:
+            count=max(candidates) if o.get('kerf_auto_tolerance') else min(candidates,key=lambda n:(abs(n-count),n))
+            if o.get('kerf_auto_tolerance'):
+                o=dict(o,KerfTolerance=kerf['neutral_radius']*(1-cos(C/count/(2*kerf['neutral_radius']))))
+                kerf=dict(kerf,tolerance=o['KerfTolerance'])
         else:
             minimum_pitch=2*max(2*cutter+2*gap,kerf['cutter']+2*root+.1)
             minimum_facet=kerf['neutral_radius']*(1-cos(minimum_pitch/(2*kerf['neutral_radius'])))

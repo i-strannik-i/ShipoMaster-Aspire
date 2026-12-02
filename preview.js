@@ -134,6 +134,7 @@ function updateDimensions(force) {
   document.getElementById('bottomOffsetRow').style.display=(mode===2||mode===3||mode===7||(mode===8&&bottomGroove&&bottomGroove.checked))?'':'none';
   document.getElementById('kerfSettings').style.display=mode===8&&blind?'block':'none';
   updateCutCards(mode,blind,rh&&rh.checked);
+  var bottomField=document.getElementById('DMaterialDna');if(bottomField&&bottomField.parentNode&&bottomField.parentNode.parentNode)bottomField.parentNode.parentNode.style.display=document.getElementById('bottom_same').checked?'none':'';
   var ka=document.getElementById('kerf_auto_remaining');
   if(mode===8&&blind&&ka&&ka.checked){values.KerfRemaining=0.15*values.RoofThickness;document.getElementById('KerfRemaining').value=values.KerfRemaining.toFixed(4);}
   document.getElementById('roofInsetRow').style.display=overlay?'none':'';
@@ -319,6 +320,7 @@ function roundBoxPreview(v,host,mode){
   var K=isFinite(v.BendFactor)?v.BendFactor:0.5,C=2*Math.PI*(D/2-edgeInset-t+K*t),msg='';
   var a=D/2,b=L/2,small=Math.min(a,b),large=Math.max(a,b),h=Math.pow((a-b)/(a+b),2),outerP=mode===10?Math.PI*(a+b)*(1+3*h/(10+Math.sqrt(4-3*h))):mode===11?2*Math.abs(D-L)+Math.PI*Math.min(D,L):Math.PI*D;
   var minR=(mode===10?small*small/large:small)-edgeInset-t;if(oval)C=outerP-2*Math.PI*(edgeInset+(1-K)*t);
+  if(pattern===2&&document.getElementById('kerf_auto_tolerance').checked){document.getElementById('kerfSummary').textContent='Шаг и количество прорезей рассчитываются по выбранным фрезам. Проверка — перед созданием.';return;}
   if(pattern===2){try{var remaining=document.getElementById('kerf_auto_remaining').checked?t*0.15:v.KerfRemaining;
     if(document.getElementById('kerf_auto_remaining').checked)document.getElementById('KerfRemaining').value=remaining.toFixed(4);
     var plan=calculateBlindKerf(minR,2*Math.PI,t,v.KerfToolDiameter,remaining,v.KerfTolerance,v.KerfMinWeb,K,v.kerf_tool_type);

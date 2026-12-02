@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.12.16.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.17.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -34,7 +34,7 @@ DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     RoofRadius=50, RoofThickness=4, BendFactor=0.5,
     radius_auto=True, roof_same=True, roof_hinge=True,
     roof_mount=0, RoofInset=8, RoofOverhang=8,
-    KerfRemaining=1, kerf_auto_remaining=True, KerfTolerance=0.2, KerfMinWeb=1,
+    KerfRemaining=1, kerf_auto_tolerance=False, kerf_auto_remaining=True, KerfTolerance=0.2, KerfMinWeb=1,
     bottom_in_grooves=False, walls_in_grooves=False, WallBridge=8, roof_cut_type=-1, joint_locks=True, LockInterference=0.1,
     KerfToolDiameter=0,kerf_tool_type=0,auto_joints=False,auto_profile_tool=False)
 
