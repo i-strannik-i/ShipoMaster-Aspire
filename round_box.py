@@ -346,7 +346,7 @@ def build_round_box(o,*,planning_only=False):
     # closed-mortise option is off. Keep all locking heads clear of both.
     seam_low=seam_plan['low'];seam_high=seam_plan['high']
     wall,seam=puzzle_seam(wall,C,seam_low,seam_high,t,cutter,gap,count=seam_plan['count'],
-                          interference=o['LockInterference'] if press_locks else 0)
+                          interference=o['SeamInterference'] if press_locks else 0)
     seam.update(maximum_count=seam_plan['maximum'],minimum_pitch=seam_plan['minimum_pitch'],automatic=seam_plan['automatic'])
     seam['on_straight']=mode==11 and abs(D-L)>1e-6
     wall=wall.difference(unary_union(slots))

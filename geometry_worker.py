@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.12.18.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.19.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -35,7 +35,7 @@ DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     radius_auto=True, roof_same=True, roof_hinge=True,
     roof_mount=0, RoofInset=8, RoofOverhang=8,
     KerfRemaining=1, kerf_auto_tolerance=False, kerf_auto_remaining=True, KerfTolerance=0.2, KerfMinWeb=1,
-    bottom_in_grooves=False, walls_in_grooves=False, WallBridge=8, roof_cut_type=-1, joint_locks=True, LockInterference=0.1,
+    bottom_in_grooves=False, walls_in_grooves=False, WallBridge=8, roof_cut_type=-1, joint_locks=True, LockInterference=0.1, SeamInterference=0.1,
     KerfToolDiameter=0,kerf_tool_type=0,auto_joints=False,auto_profile_tool=False)
 
 FIELD_NAMES = dict(shirina='Ширина / диаметр',dlinna='Длина',visota='Высота',
@@ -50,7 +50,7 @@ FIELD_NAMES = dict(shirina='Ширина / диаметр',dlinna='Длина',v
     ProrRasstOtKraya='Отступ области прорезей',RoofRadius='Радиус крышки',RoofThickness='Толщина крышки',
     BendFactor='Коэффициент изгиба K',RoofInset='Перемычка над дуговым пазом',RoofOverhang='Свес крышки',
     KerfRemaining='Оставить наружный слой',KerfTolerance='Допуск огранки дуги',KerfMinWeb='Минимальная ширина ребра',
-    KerfToolDiameter='Диаметр фрезы пропилов',LockInterference='Натяг каждого замка',WallBridge='Перемычка стенок',
+    KerfToolDiameter='Диаметр фрезы пропилов',LockInterference='Натяг каждого замка',SeamInterference='Натяг бокового стыка',WallBridge='Перемычка стенок',
     mode='Вид ящика',count_mode='Способ расчёта пазов',roof_mount='Крепление крышки',
     roof_cut_type='Вид прорезей',kerf_tool_type='Тип фрезы пропилов')
 
@@ -197,6 +197,7 @@ class Selection:
 
 def normalize(options):
     opts=DEFAULTS | options
+    if 'SeamInterference' not in options:opts['SeamInterference']=opts['LockInterference']
     # Ignore controls which are hidden, inherited or switched off. Do this on a
     # private copy: changing modes must not overwrite the user's saved fields.
     for key,default in DEFAULTS.items():
@@ -226,6 +227,7 @@ def normalize(options):
     if mode>=8:inactive.update(('RazmerPror','ProrRasstOtKraya'))
     if mode not in (5,6):inactive.add('SmeshenieKr')
     if not opts['joint_locks']:inactive.add('LockInterference')
+    if mode<9 or not opts['joint_locks']:inactive.add('SeamInterference')
     if not opts['walls_in_grooves'] or mode>=9:inactive.add('WallBridge')
     if not (mode in (2,3,7) or mode==8 and opts['bottom_in_grooves'] or mode>=9 and opts['bottom_in_grooves']):
         inactive.add('SmeshenieDno')
@@ -248,7 +250,7 @@ def normalize(options):
     # cutter-offset calculations instead of a useful user-facing rejection.
     for key in ('shirina','dlinna','visota','dMaterial','DMaterialDna','dFreza','DlinaShipa',
                 'TolshinaPeregorodok','VisotaPeregorodok','ProrMezduParal','ProrMezduLin','RazmerPror',
-                'KerfToolDiameter','KerfRemaining','KerfTolerance','KerfMinWeb','LockInterference',
+                'KerfToolDiameter','KerfRemaining','KerfTolerance','KerfMinWeb','LockInterference','SeamInterference',
                 'WallBridge','SmeshenieDno','RoofThickness','RoofRadius','RoofInset','RoofOverhang',
                 'ProrRasstOtKraya','SmeshenieKr','Zazor'):
         if 0<opts[key]<1e-6:
@@ -277,6 +279,7 @@ def normalize(options):
     if not 0<=opts['dFreza']<=100:
         raise ValueError('Диаметр фрезы должен быть от 0 до 100 мм.')
     if not 0<=opts['Zazor']<=1:raise ValueError('Зазор должен быть от 0 до 1 мм.')
+    if not 0<opts['SeamInterference']<=.5:raise ValueError('Натяг бокового стыка: больше 0 и не более 0.5 мм.')
     if not 0<opts['LockInterference']<=0.5:raise ValueError('Натяг замка на торец: больше 0 и не более 0.5 мм.')
     for key in ['KolPeregorodokPoDline','KolPeregorodokPoShirine']:
         if not 0<=opts[key]<=20:raise ValueError('Количество перегородок: от 0 до 20.')

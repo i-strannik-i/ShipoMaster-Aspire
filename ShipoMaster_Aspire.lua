@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.18 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.19 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.18'
+local VERSION = '1.12.19'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local update_pending = nil
@@ -21,7 +21,7 @@ local function notify(text)
 end
 local number_defaults = {
   shirina=100, dlinna=200, visota=100, dFreza=4, dMaterial=9, KerfToolDiameter=0,kerf_tool_type=0,
-  DMaterialDna=9, Zazor=0.2, WallBridge=8, LockInterference=0.1, DlinaShipa=20, KolPoVisote=3,
+  DMaterialDna=9, Zazor=0.2, WallBridge=8, LockInterference=0.1, SeamInterference=0.1, DlinaShipa=20, KolPoVisote=3,
   KolPoShirine=3, KolPoDlinne=3, KolPeregorodokPoDline=0,
   KolPeregorodokPoShirine=0, TolshinaPeregorodok=9,
   VisotaPeregorodok=100, SmeshenieDno=8, SmeshenieKr=3,
@@ -831,7 +831,7 @@ function main(path)
   dialog:AddLabelField('dialog_notice','')
   dialog:AddTextField('dialog_notice_sequence','0')
   for k,v in pairs(number_defaults) do
-    local value = k == 'dMaterial' and thickness or reg:GetString(k,tostring(v))
+    local value = k == 'dMaterial' and thickness or reg:GetString(k,k=='SeamInterference' and reg:GetString('LockInterference',tostring(v)) or tostring(v))
     if (k == 'DMaterialDna' and reg:GetBool('bottom_same',true)) or
        (k == 'TolshinaPeregorodok' and reg:GetBool('divider_same',true)) or
        (k == 'RoofThickness' and reg:GetBool('roof_same',true)) then value = thickness end
