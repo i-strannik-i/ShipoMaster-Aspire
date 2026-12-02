@@ -249,11 +249,17 @@ def build_round_box(o,*,planning_only=False):
         # The automatic joint count must fit BOTH tools, rather than choosing
         # tabs first and then forcing an incompatible kerf grid into them.
         root=(cutter/2+.05)*(1-1/2**.5) if cutter else 0
+        # Keep the first AND last recess-centred passes machinable. The old
+        # grid fitted the repeating tabs but lost the receiver-side last row
+        # when its cutter footprint intersected the reinforced seam root.
+        dims=seam_dimensions(t,cutter,gap)
+        receiver_keep=(dims['depth']+gap+max(t,cutter)+o['KerfMinWeb']) if closed else dims['land']
+        edge_pitch=receiver_keep+kerf['cutter']/2+.06 if closed else 0
         def fits(n):
             p=C/n
             return (p/2>=max(2*cutter+2*gap,kerf['cutter']+2*root+.1)-1e-6
                     and p>=kerf['effective_width']+o['KerfMinWeb']-1e-6
-                    and p<=kerf['max_pitch']+1e-6)
+                    and p<=kerf['max_pitch']+1e-6 and p>=edge_pitch-1e-6)
         candidates=[n for n in range(3,101) if fits(n)]
         if candidates:
             count=max(candidates) if o.get('kerf_auto_tolerance') else min(candidates,key=lambda n:(abs(n-count),n))
@@ -261,7 +267,7 @@ def build_round_box(o,*,planning_only=False):
                 o=dict(o,KerfTolerance=kerf['neutral_radius']*(1-cos(C/count/(2*kerf['neutral_radius']))))
                 kerf=dict(kerf,tolerance=o['KerfTolerance'])
         else:
-            minimum_pitch=2*max(2*cutter+2*gap,kerf['cutter']+2*root+.1)
+            minimum_pitch=max(edge_pitch,2*max(2*cutter+2*gap,kerf['cutter']+2*root+.1))
             minimum_facet=kerf['neutral_radius']*(1-cos(minimum_pitch/(2*kerf['neutral_radius'])))
             raise CutterFitError([f'Нет допустимого количества шипов для фрезы пропилов Ø{kerf["cutter"]:g} мм и допуска огранки {o["KerfTolerance"]:g} мм.',
                 f'Минимальный шаг по ширине фрезы и корням {minimum_pitch:.3f} мм; допустимый шаг по изгибу не больше {kerf["max_pitch"]:.3f} мм.',
