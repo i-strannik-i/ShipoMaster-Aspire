@@ -78,7 +78,7 @@ class ToolInventoryTests(unittest.TestCase):
 
     def test_full_recommendations_use_only_real_candidates(self):
         from test_kerf_recommendations import sample
-        options=sample()|self.options()
+        options=sample(shirina=150,KerfToolDiameter=100,kerf_tool_type=0,kerf_auto_tolerance=True,material_kind=0)|self.options()
         with self.assertRaises(CutterFitError) as caught:build(options)
         suggestions=caught.exception.kerf_suggestions
         self.assertTrue(suggestions)

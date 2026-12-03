@@ -1,4 +1,4 @@
-"""Standalone geometry engine for ShipoMaster Aspire 1.12.23.
+"""Standalone geometry engine for ShipoMaster Aspire 1.12.24.
 
 Adaptation of the supplied ShipoYashchik V2.01 formulas (Ulibka,
 Superbizon, alleks67, May 2015). No Corel installation or VBA required.
@@ -17,7 +17,7 @@ from shapely.geometry import Point, Polygon, LineString, box
 from shapely.ops import unary_union
 import migrated_geometry as geom
 from curved_roof import add_curved_roof
-from joint_locks import locked_cut
+from joint_locks import locked_cut,straight_fit_cut
 from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_cuts,check_profile_access,relieve_external_corners
 
 from version import VERSION
@@ -30,7 +30,7 @@ DEFAULTS = dict(material_kind=-1, mode=2, shirina=100, dlinna=200, visota=100, d
     TolshinaPeregorodok=9, VisotaPeregorodok=100, SmeshenieDno=8,
     SmeshenieKr=3, RazmerPror=100, ProrKolPoShirine=3,
     ProrMezduLin=10, ProrMezduParal=5, ProrRasstOtKraya=50,
-    bottom_same=True, divider_same=True, height_same=True, centered=True,
+    bottom_same=True, divider_removable=False, divider_same=True, height_same=True, centered=True,
     RoofRadius=50, RoofThickness=4, BendFactor=0.5,
     radius_auto=True, roof_same=True, roof_hinge=True,
     roof_mount=0, RoofInset=8, RoofOverhang=8,
@@ -158,7 +158,7 @@ class Layer:
         s.geometry=area_geometry(make_valid(s.geometry.difference(unary_union(cuts))))
         # The bend starts at the SAME X; flexible cuts must span the widened cover.
         geom.F.ProrRasstOtKraya += x0-s.LeftX
-    def CreateLockedJoint(self,x0,y0,x1,y1,gap,interference,closed):
+    def CreateLockedJoint(self,x0,y0,x1,y1,gap,interference,closed,divider=False):
         target=self.selected
         final_closed=closed or (self.receiver_is_closed and getattr(self,'capture_receiver',False))
         if final_closed and x1-x0<self.cutter+.1-1e-6:
@@ -166,11 +166,14 @@ class Layer:
         if closed:
             issue=rectangular_cut_issue(box(x0,y0,x1,y1),target.geometry,self.cutter)
             if issue:raise CutterFitError([issue])
-        cut=locked_cut(x0,y0,x1,y1,self.cutter,gap,interference,closed=final_closed)
+        removable=getattr(geom.F,'divider_removable',False) and (divider or target.Name=='Peregorodka')
+        material_kind=getattr(self,'material_kind',-1)
+        cut=(straight_fit_cut(x0,y0,x1,y1,self.cutter,gap,-max(gap,.05) if removable else interference,closed=final_closed,material_kind=material_kind) if material_kind>=0 or removable else locked_cut(x0,y0,x1,y1,self.cutter,gap,interference,closed=final_closed))
         if closed and not target.geometry.buffer(1e-6).covers(cut):
             raise CutterFitError(['Разгрузки замков выходят за край детали или соседнего выреза. Увеличьте отступ/размеры детали или выберите меньшую фрезу.'])
-        self.lock_count=getattr(self,'lock_count',0)+2
-        target.lock_count=getattr(target,'lock_count',0)+2
+        if not removable:
+            self.lock_count=getattr(self,'lock_count',0)+2
+            target.lock_count=getattr(target,'lock_count',0)+2
         return Shape(self,cut)
     def CreateEllipse(self,x1,y1,x2,y2):
         rx,ry=abs(x2-x1)/2,abs(y2-y1)/2
@@ -228,6 +231,7 @@ def normalize(options):
         inactive.update(('RazmerPror','ProrKolPoShirine','ProrMezduLin','ProrMezduParal','ProrRasstOtKraya'))
     if mode>=8:inactive.update(('RazmerPror','ProrRasstOtKraya'))
     if mode not in (5,6):inactive.add('SmeshenieKr')
+    if opts['material_kind']>=0 and opts['kerf_auto_tolerance']:inactive.add('KerfTolerance')
     if not opts['joint_locks']:inactive.add('LockInterference')
     if mode<9 or not opts['joint_locks']:inactive.add('SeamInterference')
     if not opts['walls_in_grooves'] or mode>=9:inactive.add('WallBridge')
@@ -334,6 +338,17 @@ def normalize(options):
             available=opts['dlinna']-2*(opts['dMaterial']+max(2*opts['RoofThickness'],2*opts['dFreza']))
             if available <= (opts['ProrKolPoShirine']+1)*opts['ProrMezduLin']:
                 raise ValueError('Прорези крышки не помещаются по длине: уменьшите перемычки/число сегментов или увеличьте длину.')
+    if opts['material_kind']>=0:
+        # Conservative prototype geometry minima; these are not strength data.
+        stock=opts['RoofThickness'] if opts['mode']==8 else opts['DMaterialDna'] if opts['mode']==6 else opts['dMaterial']
+        web=max(1,stock*(.5 if opts['material_kind']==0 else .35))
+        if opts['mode'] in (5,6) or opts['mode']==8 and opts['roof_cut_type']==1:
+            opts['ProrMezduLin']=max(opts['ProrMezduLin'],web)
+            available=(opts['dlinna']-2*(opts['dMaterial']+max(2*opts['RoofThickness'],2*opts['dFreza']))) if opts['mode']==8 else opts['shirina']
+            if (opts['ProrKolPoShirine']+1)*opts['ProrMezduLin']>=available:raise ValueError('Перемычки выбранного материала не помещаются: уменьшите число сегментов или увеличьте детали.')
+        if opts['mode']>=8 and (blind or mode>=9 and through):opts['KerfMinWeb']=max(opts['KerfMinWeb'],web)
+        if mode>=9 and through:opts['ProrMezduLin']=max(opts['ProrMezduLin'],web)
+        if through:opts['ProrMezduParal']=max(opts['ProrMezduParal'],opts['dFreza']+web)
     return opts
 
 def _build(options):
@@ -343,7 +358,7 @@ def _build(options):
         return build_round_box(opts)
     layer=Layer()
     layer.capture_cuts=opts['walls_in_grooves']
-    layer.cutter=opts['dFreza']
+    layer.cutter=opts['dFreza'];layer.material_kind=opts['material_kind']
     selection=Selection(layer)
     geom.F=SimpleNamespace(**opts,OptionButton1=opts['count_mode']==0,OptionButton2=opts['count_mode']==1)
     geom.mode=2 if opts['mode']==7 else (2 if opts['bottom_in_grooves'] else 0) if opts['mode']==8 else opts['mode']

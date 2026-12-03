@@ -9,7 +9,7 @@ from shapely.geometry.polygon import orient
 from curved_roof import relieved_rectangle
 from kerf_bending import plan_kerfs
 from cutter_checks import CutterFitError,check_flex_cuts,check_profile_access
-from joint_locks import curved_locked_cut
+from joint_locks import curved_locked_cut,flat_contact_cut
 from version import VERSION
 from material_profiles import seam_profile,recommended_seam_interference
 from numeric_limits import bounded_count
@@ -361,7 +361,7 @@ def build_round_box(o,*,planning_only=False):
             slot=relieved_rectangle(a-gap,low,b+gap,high,cutter)
             if press_locks:
                 contacts=[((a,z+bt/2),(1,0)),((b,z+bt/2),(-1,0))]
-                slot=curved_locked_cut(slot,contacts,cutter,o['LockInterference'],half_width=max(.1,bt/2-.1))
+                slot=(flat_contact_cut(slot,contacts,cutter,o['LockInterference'],half_width=max(.05,bt*.35)) if o['material_kind']>=0 else curved_locked_cut(slot,contacts,cutter,o['LockInterference'],half_width=max(.1,bt/2-.1)))
                 wall_lock_contacts.append([[list(point),list(direction)] for point,direction in contacts])
             slots.append(slot)
     # End-panel edge notches also occupy the top/bottom bands when the
@@ -461,7 +461,7 @@ def build_round_box(o,*,planning_only=False):
                     p,tangent,norm,offset=path.frame(station)
                     point=(p[0]+(offset+contact_delta)*norm[0],p[1]+(offset+contact_delta)*norm[1])
                     contacts.append((point,(sign*tangent[0],sign*tangent[1])))
-                mortise=curved_locked_cut(mortise,contacts,cutter,o['LockInterference'],half_width=max(.1,t/2-.1))
+                mortise=(flat_contact_cut(mortise,contacts,cutter,o['LockInterference'],half_width=max(.05,t*.35)) if o['material_kind']>=0 else curved_locked_cut(mortise,contacts,cutter,o['LockInterference'],half_width=max(.1,t/2-.1)))
                 lock_contacts.append([[list(point),list(direction)] for point,direction in contacts])
             if panel_outer.exterior.distance(mortise)<bridge-1e-5:
                 raise ValueError('Не хватает наружной перемычки у пазов панели. Увеличьте размеры или уменьшите фрезу.')

@@ -1,4 +1,4 @@
-"""Rounded sacrificial ribs, designed from an accessible cutter-centre region."""
+"""Cutter-accessible fit surfaces; legacy rounded ribs retained for old requests."""
 from math import pi, sin, cos, acos
 from shapely.geometry import box, LineString, Point
 from shapely.ops import unary_union
@@ -68,3 +68,35 @@ def locked_cut(x0,y0,x1,y1,cutter,gap,interference,*,closed=True):
     if cut.geom_type!='Polygon' or cut.interiors:
         raise CutterFitError(['Не удалось построить связные разгрузки замков. Измените размеры паза или диаметр фрезы.'])
     return cut.simplify(0.00001,preserve_topology=True)
+
+
+def flat_contact_cut(base,contacts,cutter,interference,*,half_width):
+    """Two extended planar bearing faces, swept with the actual cutter.
+
+    Material beyond the flat faces is relieved, rather than forming narrow
+    sacrificial bumps. This verifies 2-D fit, not retention force.
+    """
+    from shapely.geometry import Polygon
+    radius=max(cutter/2,.005)
+    centers=base.buffer(-radius,quad_segs=64);fronts=[]
+    if centers.is_empty:raise CutterFitError(['Для плотной посадки фреза не помещается по ширине паза.'])
+    pad=max(.05,half_width)
+    for (px,py),(tx,ty) in contacts:
+        nx,ny=ty,-tx
+        def point(u,v):return px+u*nx+v*tx,py+u*ny+v*ty
+        guard=Polygon([point(-pad,-4*radius-20),point(pad,-4*radius-20),point(pad,interference),point(-pad,interference)])
+        centers=centers.difference(guard.buffer(radius,quad_segs=64))
+        fronts.append(LineString([point(-pad,interference+radius+.00002),point(pad,interference+radius+.00002)]))
+    cut=unary_union([centers.buffer(radius,quad_segs=64),*[g.buffer(radius,quad_segs=64) for g in fronts]])
+    if cut.geom_type!='Polygon' or cut.interiors:raise CutterFitError(['Плотная посадка разделяет паз: уменьшите натяг или количество шипов.'])
+    return cut.simplify(.00001,preserve_topology=True)
+
+
+def straight_fit_cut(x0,y0,x1,y1,cutter,gap,interference,*,closed=True,material_kind=0):
+    radius=max(cutter/2,.005)
+    lo,hi=y0+gap,y1-gap
+    if hi-lo-2*interference<cutter+.2:raise CutterFitError(['Для прямых посадочных площадок не хватает длины паза. Уменьшите натяг или количество шипов.'])
+    base=box(x0 if closed else x0-2*radius-1,y0,x1,y1)
+    contacts=[(((x0+x1)/2,lo),(0,1)),(((x0+x1)/2,hi),(0,-1))]
+    pad=max(.05,(x1-x0-2*gap)*(.35 if material_kind==0 else .30))
+    return flat_contact_cut(base,contacts,cutter,interference,half_width=pad)

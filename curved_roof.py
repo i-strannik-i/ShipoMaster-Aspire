@@ -3,7 +3,7 @@ from math import asin, acos, sqrt, cos, sin, pi, ceil
 from shapely import affinity, make_valid
 from shapely.geometry import Polygon, Point, LineString, box
 from cutter_checks import CutterFitError
-from kerf_bending import plan_kerfs
+from kerf_bending import plan_kerfs,plan_kerfs_auto
 from numeric_limits import bounded_count
 
 
@@ -28,8 +28,11 @@ def add_curved_roof(layer,opts,shape_factory):
     rise=radius-offset;neutral=radius+k*thickness;developed=neutral*angle
     kerf=None
     if opts['roof_cut_type']==2:
-        kerf=plan_kerfs(radius,angle,thickness,opts['KerfToolDiameter'] or cutter,opts['KerfRemaining'],
-                        opts['KerfTolerance'],opts['KerfMinWeb'],k,opts['kerf_tool_type'])
+        if opts.get('material_kind',-1)>=0 and opts.get('kerf_auto_tolerance'):
+            kerf=plan_kerfs_auto(radius,angle,thickness,opts['KerfToolDiameter'] or cutter,opts['KerfRemaining'],opts['KerfMinWeb'],k,opts['kerf_tool_type'])
+        else:
+            kerf=plan_kerfs(radius,angle,thickness,opts['KerfToolDiameter'] or cutter,opts['KerfRemaining'],
+                            opts['KerfTolerance'],opts['KerfMinWeb'],k,opts['kerf_tool_type'])
         neutral=kerf['neutral_radius'];developed=kerf['developed_length']
     count=int(opts['KolPoShirine']) if opts['count_mode']==1 else bounded_count((developed/opts['DlinaShipa']-1)/2,100,'Расчётное количество шипов крышки',rounding='round')
     pitch=developed/(2*count+1);step=angle/(2*count+1)

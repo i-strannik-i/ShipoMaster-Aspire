@@ -21,6 +21,13 @@ function calculateBlindKerf(radius,angle,thickness,diameter,remaining,tolerance,
   if(rib<minWeb-0.000001)throw new Error('Ребро '+rib.toFixed(3)+' мм меньше минимума '+minWeb+' мм. Уменьшите фрезу или увеличьте допуск огранки.');
   return {depth:depth,remaining:remaining,thickness:thickness,cutter:diameter,effective_width:opening,tool_shape:toolShape?'ball_nose':'end_mill',count:count,pitch:pitch,max_pitch:neutral*Math.min(maxRotation,facetRotation),neutral_radius:neutral,tolerance:tolerance,rib:rib,developed_length:developed};
 }
+function calculateBlindKerfAuto(radius,angle,thickness,diameter,remaining,minWeb,factor,toolShape){
+  var broad=calculateBlindKerf(radius,angle,thickness,diameter,remaining,2*Math.max(radius,thickness),minWeb,factor,toolShape);
+  var count=Math.min(1000,Math.floor(broad.developed_length/(broad.effective_width+minWeb)));
+  if(count<1||broad.developed_length/count>broad.max_pitch+0.000001)throw new Error('Не помещается сетка пропилов по ширине фрезы и оставляемому ребру.');
+  var tolerance=broad.neutral_radius*(1-Math.cos(angle/(2*count)))+0.00000001;
+  return calculateBlindKerf(radius,angle,thickness,diameter,remaining,tolerance,minWeb,factor,toolShape);
+}
 function blindKerfDiagram(plan){
   var depthHeight=120*plan.depth/plan.thickness,cutWidth=70*(plan.effective_width||plan.cutter)/plan.pitch;
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="100%" role="img" aria-label="Сечение несквозных пропилов: глубина '+plan.depth.toFixed(3)+' мм, остаток '+plan.remaining.toFixed(3)+' мм">';
@@ -89,7 +96,7 @@ function updateDimensions(force) {
   var select = document.getElementById('mode'), host = document.getElementById('assemblyPreview');
   if (!select || !host) return;
   var materialChoice=document.getElementById('MaterialProfile');
-  if(materialChoice){var plywood=selectedLabel(materialChoice)==='Фанера';document.getElementById('material_kind').value=plywood?'1':'0';var mh=document.getElementById('MaterialPresetHint');if(mh)mh.textContent='Для первой пробы: натяг замков '+(plywood?'0,10':'0,03')+' мм; боковой стык '+(plywood?'0,10':'0,03')+' мм. Оба значения можно изменить.';}
+  if(materialChoice){var plywood=selectedLabel(materialChoice)==='Фанера';document.getElementById('material_kind').value=plywood?'1':'0';var mh=document.getElementById('MaterialPresetHint');if(mh)mh.textContent='Для первой пробы: натяг соединений '+(plywood?'0,10':'0,03')+' мм; боковой стык '+(plywood?'0,10':'0,03')+' мм. Оба значения можно изменить.';}
   var mode = 0, i, values = {}, keys = ['dlinna','shirina','visota','dMaterial','DMaterialDna','SmeshenieDno','KolPeregorodokPoDline','KolPeregorodokPoShirine','VisotaPeregorodok','RazmerPror','ProrRasstOtKraya','ProrMezduParal','RoofRadius','RoofThickness','BendFactor','RoofInset','RoofOverhang','dFreza','KerfRemaining','KerfTolerance','KerfMinWeb','KerfToolDiameter','kerf_tool_type'];
   // Aspire may use numeric option values while Lua reads the visible label.
   var selected=select.options && select.selectedIndex>=0 ? select.options[select.selectedIndex].text : select.value;
@@ -120,7 +127,11 @@ function updateDimensions(force) {
   document.getElementById('roundSeamNote').style.display=mode>=9?'':'none';
   document.getElementById('pressFitLocks').style.display='';
   document.getElementById('seamInterferenceRow').style.display=mode>=9?'':'none';
-  document.getElementById('lockUsageNote').textContent=mode>=9?(document.getElementById('bottom_in_grooves').checked?'Для шипов стенки в закрытых пазах дна и крышки: два подминаемых выступа в каждом пазе. Натяг задаётся с каждого торца. Снимите галочку для пазов без выступов. Подберите натяг на пробной паре. Отдельное поле «Натяг бокового стыка» задаёт сплошной натяг по сопрягаемому контуру, без локальных выступов.':'Для краевых соединений: по два подминаемых выступа в открытых пазах стенки, для шипов дна и крышки. Натяг с каждого торца. Подберите на пробной паре. Отдельное поле «Натяг бокового стыка» задаёт сплошной натяг по сопрягаемому контуру, без локальных выступов.'):'Для прямых шиповых соединений. Разгрузки увеличены под фрезу. Подберите натяг на пробной паре. Крепление изогнутой крыши задаётся отдельно.';
+  document.getElementById('lockUsageNote').textContent='Натяг на прямых посадочных площадках. Съёмные перегородки — без силового натяга. Проверьте соединение и гиб на коротком образце.';
+  var materialStock=mode===8&&!document.getElementById('roof_same').checked?values.RoofThickness:mode===6&&!document.getElementById('bottom_same').checked?values.DMaterialDna:values.dMaterial;
+  var materialWeb=Math.max(1,materialStock*(selectedLabel(materialChoice)==='Фанера'?0.35:0.5));
+  values.KerfMinWeb=Math.max(values.KerfMinWeb,materialWeb);
+  values.ProrMezduParal=Math.max(values.ProrMezduParal,values.dFreza+materialWeb);
   if(mode>=9){roundBoxPreview(values,host,mode);return;}
   var same=document.getElementById('bottom_same'), centered=document.getElementById('centered');
   var ra=document.getElementById('radius_auto'),rs=document.getElementById('roof_same'),rh=document.getElementById('roof_hinge');
@@ -162,7 +173,7 @@ function updateDimensions(force) {
   var alpha=Math.asin(W/(2*R)),drop=Math.sqrt(Math.max(0,R*R-W*W/4)),rise=R-drop,S=2*alpha*(R+K*rt);
   var kerf=null;
   if(mode===8&&blind){
-    try{kerf=calculateBlindKerf(R,2*alpha,rt,values.KerfToolDiameter,values.KerfRemaining,values.KerfTolerance,values.KerfMinWeb,K,values.kerf_tool_type);S=kerf.developed_length;
+    try{var roofAuto=document.getElementById('kerf_auto_tolerance').checked;var roofWeb=Math.max(values.KerfMinWeb,Math.max(1,rt*(selectedLabel(materialChoice)==='Фанера'?0.35:0.5)));kerf=roofAuto?calculateBlindKerfAuto(R,2*alpha,rt,values.KerfToolDiameter,values.KerfRemaining,roofWeb,K,values.kerf_tool_type):calculateBlindKerf(R,2*alpha,rt,values.KerfToolDiameter,values.KerfRemaining,values.KerfTolerance,roofWeb,K,values.kerf_tool_type);S=kerf.developed_length;
       document.getElementById('kerfSummary').textContent='ГЛУБИНА: '+kerf.depth.toFixed(3)+' мм от внутренней поверхности.\nОСТАВИТЬ: '+kerf.remaining.toFixed(3)+' мм снаружи.\nФреза Ø'+kerf.cutter+' мм; '+kerf.count+' пропилов; шаг '+kerf.pitch.toFixed(3)+' мм; ребро '+kerf.rib.toFixed(3)+' мм.';
       document.getElementById('kerfDiagram').innerHTML=blindKerfDiagram(kerf);
     }catch(error){document.getElementById('kerfSummary').textContent='Расчёт невозможен: '+error.message;document.getElementById('kerfDiagram').innerHTML='';}

@@ -126,5 +126,16 @@ for (const mount of [0,1,2]) for (const bottom of [false,true]) for (let mode = 
       assert.equal(fields.SeamInterference.value,'0.07','Refresh must preserve manual fit');assert.equal(fields.LockInterference.value,'0.12');
     }
   }
+  if(mode===8&&mount===0&&!bottom){
+    for(const [id,value] of Object.entries({shirina:200,dMaterial:12,RoofThickness:3,RoofRadius:100,KerfRemaining:1,KerfMinWeb:.1,KerfToolDiameter:6,kerf_tool_type:1,roof_cut_type:2}))fields[id].value=String(value);
+    fields.roof_same.checked=false;fields.radius_auto.checked=false;fields.kerf_same_tool.checked=false;
+    fields.kerf_auto_remaining.checked=false;fields.kerf_auto_tolerance.checked=true;
+    const expected=context.calculateBlindKerfAuto(100,Math.PI,3,6,1,1.5,.5,1);
+    context.updateDimensions(true);
+    assert.ok(fields.kerfSummary.textContent.includes(expected.count+' пропилов'),'Roof web must use roof stock, not thicker walls');
+    assert.ok(fields.kerfSummary.textContent.includes(expected.rib.toFixed(3)+' мм'));
+    assert.equal(fields.KerfRemaining.value,'1');
+    assert.ok(fields.assemblyPreview.innerHTML.includes('aria-label="Изогнутая крышка"'));
+  }
 }
 console.log('Preview: all twelve modes, three roof variants and bottom checkbox passed (numeric Aspire option values).');

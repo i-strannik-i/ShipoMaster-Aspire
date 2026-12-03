@@ -125,7 +125,7 @@ class ProjectSettingsTests(unittest.TestCase):
     def test_lock_fields_are_registered_and_passed_to_engine(self):
         l=self.runtime();l.globals().main('unused')
         self.assertTrue(l.globals().checks.joint_locks)
-        self.assertAlmostEqual(float(l.globals().fields.LockInterference),.1)
+        self.assertAlmostEqual(float(l.globals().fields.LockInterference),.03)
         l.execute("checks.auto_joints=false;fields.export_dir='unused';fields.LockInterference='0.15';os.execute=function() end;loadfile=function() return function() return {ok=true,parts={}} end end")
         self.assertTrue(l.globals().OnLuaButton_CheckCutter(l.globals().dialog))
 

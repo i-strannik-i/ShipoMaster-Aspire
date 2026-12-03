@@ -57,7 +57,7 @@ def ВставитьВырезыПодШипыВСередине(RasstoyanieOtKr
     slot_right = Xc + RasstoyanieOtKraya + gap
     for i in range(vint(0), vint(N - 1)+1):
         if F.joint_locks:
-            s25 = ActiveLayer.CreateLockedJoint(slot_left,Yc-gap,slot_right,Yc+VisotaVireza+gap,gap,F.LockInterference,True)
+            s25 = ActiveLayer.CreateLockedJoint(slot_left,Yc-gap,slot_right,Yc+VisotaVireza+gap,gap,F.LockInterference,True,divider=True)
         else:
             s25 = ActiveLayer.CreateRectangle(slot_left, Yc + VisotaVireza + gap, slot_right, Yc - gap)
         s = s25.Trim(s, False, False)
@@ -698,6 +698,7 @@ def CommandButton2_Click():
             N = vint(vint(F.KolPeregorodokPoDline))
             while i < N:
                 ActiveLayer.CreateRectangle(x1, y1, x2, y2)
+                ActiveDocument.SelectionRange.Shapes.First.Name = "Peregorodka"
                 PeregorodkaM2 = PeregorodkaM2 + ((y2 - y1) * (x2 - x1))
                 if F.OptionButton1 == True:
                     ВставитьВырезСОднойСтороны(ShipDlina, float(F.dFreza), F.DMaterialDna, 0, 0, False, count=int(F.KolPoDlinne) if F.OptionButton2 else None)
@@ -725,6 +726,7 @@ def CommandButton2_Click():
                 N = vint(vint(F.KolPeregorodokPoShirine))
                 while i < N:
                     ActiveLayer.CreateRectangle(x1, y1, x2, y2)
+                    ActiveDocument.SelectionRange.Shapes.First.Name = "Peregorodka"
                     PeregorodkaM2 = PeregorodkaM2 + ((y2 - y1) * (x2 - x1))
                     if F.OptionButton1 == True:
                         ВставитьВырезСОднойСтороны(ShipDlina, float(F.dFreza), F.dMaterial, 1, 0, False, count=int(F.KolPoDlinne) if F.OptionButton2 else None)

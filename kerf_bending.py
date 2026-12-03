@@ -56,3 +56,14 @@ def plan_kerfs(radius, angle, thickness, diameter, remaining, tolerance, min_web
                 layer=f'KERF_INSIDE_DEPTH_{depth:.4f}mm_REMAIN_{remaining:.4f}mm'+(f'_BALL_D{diameter:g}mm' if tool_shape else ''),
                 depth_reference='from_inner_face', tool='ball_nose' if tool_shape else 'flat_end_mill',
                 closure_model='elastic_root_requires_material_trial' if tool_shape else 'rigid_flat_sides',**profile)
+
+
+def plan_kerfs_auto(radius,angle,thickness,diameter,remaining,min_web,factor,tool_shape=0):
+    """Finest feasible grid from actual tool opening and a minimum intact web."""
+    from math import floor
+    broad=plan_kerfs(radius,angle,thickness,diameter,remaining,2*max(radius,thickness),min_web,factor,tool_shape)
+    count=min(1000,floor(broad['developed_length']/(broad['effective_width']+min_web)))
+    if count<1 or broad['developed_length']/count>broad['max_pitch']+1e-6:
+        raise CutterFitError(['Не помещается сетка пропилов по ширине фрезы и оставляемому ребру. Увеличьте радиус или уменьшите фрезу.'],role='kerf')
+    tol=broad['neutral_radius']*(1-cos(angle/(2*count)))+1e-8
+    return plan_kerfs(radius,angle,thickness,diameter,remaining,tol,min_web,factor,tool_shape)

@@ -32,7 +32,7 @@ class SeamReceiverFaceTests(unittest.TestCase):
         for mode,width,length in ((9,300,300),(10,300,400),(10,400,300),(11,300,400),(11,400,300)):
             with self.subTest(mode=mode,width=width,length=length):
                 result=_build(dict(mode=mode,shirina=width,dlinna=length,visota=200,dMaterial=3,dFreza=3,
-                    Zazor=.55,bottom_in_grooves=True,SmeshenieDno=5,auto_joints=True,count_mode=1,
+                    Zazor=.55,bottom_in_grooves=True,SmeshenieDno=5,auto_joints=True,kerf_auto_tolerance=True,count_mode=1,
                     KolPoVisote=9,KolPoShirine=44,joint_locks=True,LockInterference=.2,roof_cut_type=2,
                     kerf_auto_remaining=False,KerfRemaining=1,KerfToolDiameter=6,kerf_tool_type=1,KerfTolerance=.2 if mode==9 else .3))
                 verify(result);wall=result['parts'][0];origin=wall['origin'];m=result['round_box']
