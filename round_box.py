@@ -11,6 +11,7 @@ from kerf_bending import plan_kerfs
 from cutter_checks import CutterFitError,check_flex_cuts,check_profile_access
 from joint_locks import curved_locked_cut
 from version import VERSION
+from material_profiles import seam_profile,recommended_seam_interference
 from numeric_limits import bounded_count
 from vector_cleanup import clean_contours
 
@@ -61,7 +62,8 @@ def neutral_curve(mode,profile,width,length):
     return curve
 
 
-def seam_dimensions(thickness,cutter,gap):
+def seam_dimensions(thickness,cutter,gap,material_kind=-1,interference=0):
+    if material_kind in (0,1):return seam_profile(thickness,cutter,material_kind,interference)
     radius=max(cutter/2,.25)
     neck=max(2*thickness,2*cutter+2*gap)
     head=neck+2*max(cutter+gap,thickness)
@@ -71,8 +73,8 @@ def seam_dimensions(thickness,cutter,gap):
                 land=depth+max(2*thickness,2*cutter))
 
 
-def seam_joint_plan(height,bottom,thickness,cutter,gap,requested=3,automatic=True):
-    dimensions=seam_dimensions(thickness,cutter,gap)
+def seam_joint_plan(height,bottom,thickness,cutter,gap,requested=3,automatic=True,material_kind=-1,interference=0):
+    dimensions=seam_dimensions(thickness,cutter,gap,material_kind,interference)
     low=bottom+gap+cutter;high=height-bottom-gap-cutter
     minimum_pitch=dimensions['head']+cutter+max(.1,2*gap)
     maximum=min(100,int((high-low+1e-9)/minimum_pitch))
@@ -81,7 +83,7 @@ def seam_joint_plan(height,bottom,thickness,cutter,gap,requested=3,automatic=Tru
     if automatic:
         minimum=max(thickness,2*cutter+2*gap);target=max(2*thickness,3*cutter+2*gap)
         limit=min(maximum,int((height/minimum-1)/2))
-        count=min(range(1,max(1,limit)+1),key=lambda n:abs(height/(2*n+1)-target))
+        count=(max(1,min(maximum,round((high-low)/(2*dimensions['head']+max(thickness,cutter))))) if material_kind==0 else min(range(1,max(1,limit)+1),key=lambda n:abs(height/(2*n+1)-target)))
     else:
         count=int(requested)
         if not 1<=count<=maximum:
@@ -156,11 +158,11 @@ class BendPath:
         return p,tangent,normal,offset
 
 
-def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interference=0):
+def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interference=0,material_kind=-1):
     """Rounded T heads engage in-plane; assembly is through the sheet thickness."""
-    dimensions=seam_dimensions(thickness,cutter,gap)
+    dimensions=seam_dimensions(thickness,cutter,gap,material_kind,interference)
     radius,neck,head,head_depth,depth=[dimensions[k] for k in ('radius','neck','head','head_depth','depth')]
-    head_depth+=2*interference
+    if material_kind<0:head_depth+=2*interference
     minimum_pitch=head+cutter+max(.1,2*gap)
     maximum=min(100,int((high-low+1e-9)/minimum_pitch))
     if count is None:count=maximum
@@ -171,7 +173,8 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interfere
     for y in centres:
         # Round the head so an internal profile can machine its matching cavity.
         head_shape=box(-depth,y-head/2,-depth+head_depth,y+head/2)
-        head_shape=head_shape.buffer(-(radius+interference),quad_segs=64).buffer(radius+interference,quad_segs=64)
+        hr=dimensions.get('head_radius',radius+interference)
+        head_shape=head_shape.buffer(-hr,quad_segs=64).buffer(hr,quad_segs=64)
         stem=box(-depth+head_depth/2,y-neck/2,.001,y+neck/2)
         root=box(0,y-head/2-2*radius,4*radius,y+head/2+2*radius)
         tongue=head_shape.union(stem).union(root).buffer(radius,quad_segs=64).buffer(-radius,quad_segs=64)
@@ -183,11 +186,23 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interfere
         # Panel clearance is separate from the continuous seam interference.
         # The common outside half-plane avoids an artificial root offset.
         outside=box(length,-head-4*radius,length+depth+4*radius,high+head+4*radius)
-        cavity=seated.union(outside).buffer(-interference if interference>0 else gap,quad_segs=64)
+        if material_kind>=0:
+            # Flat opposing head faces provide the press fit. Enlarged male
+            # corner radii and an uncompressed stem keep corners and roots
+            # from wedging during through-thickness assembly.
+            clearance=.03
+            pocket=box(-depth-clearance,y-head/2+interference,-depth+head_depth+clearance,y+head/2-interference)
+            pocket=pocket.buffer(-max(cutter/2,.005),quad_segs=64).buffer(max(cutter/2,.005),quad_segs=64)
+            cavity=pocket.union(stem.buffer(clearance,quad_segs=64)).union(root.buffer(clearance,quad_segs=64))
+            cavity=cavity.buffer(radius,quad_segs=64).buffer(-radius,quad_segs=64)
+            cavity=affinity.translate(cavity,length,0).union(outside)
+        else:
+            cavity=seated.union(outside).buffer(-interference if interference>0 else gap,quad_segs=64)
         # The swept cutter disc is the actual removable area, not an ideal
         # sharp-cornered pocket. Reject a joint the selected cutter cannot fit.
-        cavity=cavity.buffer(-radius,quad_segs=64).buffer(radius,quad_segs=64)
-        if interference<=0 and not cavity.buffer(1e-5).covers(seated):
+        tool_radius=max(cutter/2,.005) if material_kind>=0 else radius
+        cavity=cavity.buffer(-tool_radius,quad_segs=64).buffer(tool_radius,quad_segs=64)
+        if interference<=0 and material_kind<0 and not cavity.buffer(1e-5).covers(seated):
             raise CutterFitError(['Фреза не обходит головку замка стыка. Уменьшите фрезу или увеличьте зазор.'])
         wall=wall.union(tongue).difference(cavity)
         tongues.append(tongue);receivers.append(cavity)
@@ -197,7 +212,7 @@ def puzzle_seam(wall,length,low,high,thickness,cutter,gap,*,count=None,interfere
     wall=wall.intersection(box(x0-1,y0-1,length-(0 if interference>0 else gap),y1+1))
     land=dimensions['land']
     return wall,dict(kind='puzzle_joint_no_glue',count=count,depth=depth,neck=neck,head=head,
-                     centres=centres,land=land,head_depth=head_depth,receiver_setback=0 if interference>0 else gap,fit='continuous_interference' if interference>0 else 'clearance',lock_interference=interference,
+                     centres=centres,land=land,head_depth=head_depth,receiver_setback=0 if interference>0 else gap,fit=('straight_flank_interference' if material_kind>=0 else 'continuous_interference') if interference>0 else 'clearance',material_kind=material_kind,recommended_interference=recommended_seam_interference(material_kind),lock_interference=interference,
                      lock_contacts=lock_contacts,assembly='through_thickness_then_end_panels')
 
 
@@ -205,6 +220,7 @@ def build_round_box(o,*,planning_only=False):
     D,H,t,bt=o['shirina'],o['visota'],o['dMaterial'],o['DMaterialDna']
     mode=o['mode'];L=D if mode==9 else o['dlinna'];oval=mode in (10,11)
     gap,cutter=o['Zazor'],o['dFreza'];closed=o['bottom_in_grooves']
+    seam_press=o['SeamInterference'] if o['joint_locks'] else 0
     bridge=o['SmeshenieDno'] if closed else 0
     if closed and bridge<max(2,cutter):
         raise ValueError('Перемычка снаружи пазов дна и крышки должна быть не меньше диаметра фрезы и 2 мм.')
@@ -228,7 +244,7 @@ def build_round_box(o,*,planning_only=False):
     solid_offset=(1-o['BendFactor'])*t
     outer_inset=(1-o['BendFactor'])*(kerf['remaining'] if kerf else t)
     path=BendPath(mode,wall_outer,D,L,D/2-edge_inset,solid_offset,outer_inset,
-                  seam_dimensions(t,cutter,gap)['land'] if kerf else 0)
+                  seam_dimensions(t,cutter,gap,o['material_kind'],seam_press)['land'] if kerf else 0)
     neutral=path.skin_radius;C=path.length
     outer=wall_outer
     inset=0
@@ -243,7 +259,7 @@ def build_round_box(o,*,planning_only=False):
             'Это минимальная прибавка для прохода инструмента; посадку проверьте на пробной паре.'])
     count=o['KolPoShirine'] if o['count_mode']==1 else bounded_count(C/(2*o['DlinaShipa']),100,'Расчётное количество шипов по окружности',rounding='round',minimum=3)
     seam_plan=seam_joint_plan(H,bt,t,cutter,gap,o['KolPoVisote'],
-        o['count_mode']==0 or str(o.get('auto_joints',False)).lower()=='true')
+        o['count_mode']==0 or str(o.get('auto_joints',False)).lower()=='true',o['material_kind'],seam_press)
     if not 3<=count<=100:raise ValueError('Для круглой коробки нужно от 3 до 100 шипов по окружности.')
     if kerf and (o['count_mode']==0 or str(o.get('auto_joints',False)).lower()=='true'):
         # The automatic joint count must fit BOTH tools, rather than choosing
@@ -252,7 +268,7 @@ def build_round_box(o,*,planning_only=False):
         # Keep the first AND last recess-centred passes machinable. The old
         # grid fitted the repeating tabs but lost the receiver-side last row
         # when its cutter footprint intersected the reinforced seam root.
-        dims=seam_dimensions(t,cutter,gap)
+        dims=seam_dimensions(t,cutter,gap,o['material_kind'],seam_press)
         receiver_keep=(dims['depth']+gap+max(t,cutter)+o['KerfMinWeb']) if closed else dims['land']
         edge_pitch=receiver_keep+kerf['cutter']/2+.06 if closed else 0
         def fits(n):
@@ -352,7 +368,7 @@ def build_round_box(o,*,planning_only=False):
     # closed-mortise option is off. Keep all locking heads clear of both.
     seam_low=seam_plan['low'];seam_high=seam_plan['high']
     wall,seam=puzzle_seam(wall,C,seam_low,seam_high,t,cutter,gap,count=seam_plan['count'],
-                          interference=o['SeamInterference'] if press_locks else 0)
+                          interference=o['SeamInterference'] if press_locks else 0,material_kind=o['material_kind'])
     seam.update(maximum_count=seam_plan['maximum'],minimum_pitch=seam_plan['minimum_pitch'],automatic=seam_plan['automatic'])
     seam['on_straight']=mode==11 and abs(D-L)>1e-6
     wall=wall.difference(unary_union(slots))

@@ -1,3 +1,9 @@
+function chooseMaterialProfile(field){
+  var plywood=selectedLabel(field)==='Фанера';
+  document.getElementById('material_kind').value=plywood?'1':'0';
+  document.getElementById('SeamInterference').value=plywood?'0.10':'0.03';
+  updateDimensions(true);
+}
 /* ES5 / SVG preview for Aspire's embedded HTML dialog. Schematic assembly view. */
 function calculateBlindKerf(radius,angle,thickness,diameter,remaining,tolerance,minWeb,factor,toolShape){
   if(!(diameter>0))throw new Error('Укажите диаметр прямой пазовой фрезы больше нуля.');
@@ -81,6 +87,8 @@ function updateDimensions(force) {
   var names = ['Простой','Простой с перегородками','С дном в пазы','С дном в пазы с перегородками','Шип-паз под крышку','Книжка с прорезями','Прямоугольник с прорезями','Дно и крышка в пазы','Изогнутая крышка','Круглая коробка','Овальная — эллипс','Овальная — прямые боковины'];
   var select = document.getElementById('mode'), host = document.getElementById('assemblyPreview');
   if (!select || !host) return;
+  var materialChoice=document.getElementById('MaterialProfile');
+  if(materialChoice){var plywood=selectedLabel(materialChoice)==='Фанера';document.getElementById('material_kind').value=plywood?'1':'0';var mh=document.getElementById('MaterialPresetHint');if(mh)mh.textContent='Стартовый боковой натяг для пробы: '+(plywood?'0,10':'0,03')+' мм. При смене материала подставляется сразу.';}
   var mode = 0, i, values = {}, keys = ['dlinna','shirina','visota','dMaterial','DMaterialDna','SmeshenieDno','KolPeregorodokPoDline','KolPeregorodokPoShirine','VisotaPeregorodok','RazmerPror','ProrRasstOtKraya','ProrMezduParal','RoofRadius','RoofThickness','BendFactor','RoofInset','RoofOverhang','dFreza','KerfRemaining','KerfTolerance','KerfMinWeb','KerfToolDiameter','kerf_tool_type'];
   // Aspire may use numeric option values while Lua reads the visible label.
   var selected=select.options && select.selectedIndex>=0 ? select.options[select.selectedIndex].text : select.value;

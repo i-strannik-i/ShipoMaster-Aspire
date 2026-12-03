@@ -116,5 +116,15 @@ for (const mount of [0,1,2]) for (const bottom of [false,true]) for (let mode = 
     document.getElementById('auto_joints').checked=false;fields.KolPoShirine.value='3';context.updateDimensions(true);
     assert.ok(fields.kerfSummary.textContent.includes('Расчёт невозможен'));assert.equal(fields.kerfDiagram.innerHTML,'');
   }
+  if(mode===9){
+    fields.MaterialProfile.options=[{text:'Монолитный поликарбонат'},{text:'Фанера'}];
+    for(const [index,preset] of [[0,'0.03'],[1,'0.10']]){
+      fields.MaterialProfile.selectedIndex=index;fields.MaterialProfile.value=String(index);
+      context.chooseMaterialProfile(fields.MaterialProfile);
+      assert.equal(fields.material_kind.value,String(index));assert.equal(fields.SeamInterference.value,preset);
+      fields.SeamInterference.value='0.07';context.updateDimensions(true);
+      assert.equal(fields.SeamInterference.value,'0.07','Refresh must preserve manual fit');
+    }
+  }
 }
 console.log('Preview: all twelve modes, three roof variants and bottom checkbox passed (numeric Aspire option values).');

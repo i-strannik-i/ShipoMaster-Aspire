@@ -23,7 +23,7 @@ from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_
 from version import VERSION
 from tool_inventory import available_inventory
 from vector_cleanup import clean_points
-DEFAULTS = dict(mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
+DEFAULTS = dict(material_kind=-1, mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     dMaterial=9, DMaterialDna=9, Zazor=0.2, DlinaShipa=20,
     KolPoVisote=3, KolPoShirine=3, KolPoDlinne=3, count_mode=0,
     KolPeregorodokPoDline=0, KolPeregorodokPoShirine=0,
@@ -207,6 +207,8 @@ def normalize(options):
             if value in (True,1,'true','1'):opts[key]=True
             elif value in (False,0,'false','0'):opts[key]=False
             else:raise ValueError('Некорректное состояние переключателя. Выберите его заново: '+key)
+    opts['material_kind']=input_number('material_kind',opts['material_kind'])
+    if opts['material_kind'] not in (-1,0,1):raise ValueError('Выберите материал: монолитный поликарбонат или фанера.')
     mode=input_number('mode',opts['mode'])
     if mode not in range(12):raise ValueError('Неизвестный вид ящика.')
     inactive=set()

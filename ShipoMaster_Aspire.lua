@@ -19,7 +19,7 @@ local function notify(text)
     notice_dialog:UpdateTextField('dialog_notice_sequence',tostring(notice_sequence))
   else MessageBox(text) end
 end
-local number_defaults = {
+local number_defaults = {material_kind=0,
   shirina=100, dlinna=200, visota=100, dFreza=4, dMaterial=9, KerfToolDiameter=0,kerf_tool_type=0,
   DMaterialDna=9, Zazor=0.2, WallBridge=8, LockInterference=0.1, SeamInterference=0.1, DlinaShipa=20, KolPoVisote=3,
   KolPoShirine=3, KolPoDlinne=3, KolPeregorodokPoDline=0,
@@ -171,6 +171,7 @@ local function field_values(dialog)
   local o = {}
   for k,_ in pairs(number_defaults) do o[k] = dialog:GetTextField(k) end
   for k,_ in pairs(bool_defaults) do o[k] = dialog:GetCheckBox(k) end
+  o.material_kind=dialog:GetDropDownListValue('MaterialProfile')=='Фанера' and 1 or 0
   o.mode = 2
   local selected = dialog:GetDropDownListValue('mode')
   for i,value in ipairs(modes) do if value == selected then o.mode = i-1 end end
@@ -830,8 +831,10 @@ function main(path)
   dialog:AddTextField('MouseActionTicket','')
   dialog:AddLabelField('dialog_notice','')
   dialog:AddTextField('dialog_notice_sequence','0')
+  local first_material=reg:GetString('material_kind','')==''
   for k,v in pairs(number_defaults) do
     local value = k == 'dMaterial' and thickness or reg:GetString(k,k=='SeamInterference' and reg:GetString('LockInterference',tostring(v)) or tostring(v))
+    if k=='SeamInterference' and first_material then value='0.03' end
     if (k == 'DMaterialDna' and reg:GetBool('bottom_same',true)) or
        (k == 'TolshinaPeregorodok' and reg:GetBool('divider_same',true)) or
        (k == 'RoofThickness' and reg:GetBool('roof_same',true)) then value = thickness end
@@ -847,6 +850,9 @@ function main(path)
     dialog:AddToolPickerValidToolType(picker,Tool.END_MILL)
     if role=='kerf' then dialog:AddToolPickerValidToolType(picker,Tool.BALL_NOSE) end
   end
+  dialog:AddDropDownList('MaterialProfile',reg:GetString('material_kind','0')=='1' and 'Фанера' or 'Монолитный поликарбонат')
+  dialog:AddDropDownListValue('MaterialProfile','Монолитный поликарбонат')
+  dialog:AddDropDownListValue('MaterialProfile','Фанера')
   local m = math.max(0,math.min(#modes-1,reg:GetInt('mode',2)))
   dialog:AddDropDownList('mode',modes[m+1])
   for _,value in ipairs(modes) do dialog:AddDropDownListValue('mode',value) end
