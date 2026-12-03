@@ -12,10 +12,15 @@ class MaterialProfileTests(unittest.TestCase):
   for v in (2,-2,'bad'):
    with self.assertRaises(ValueError):normalize(dict(material_kind=v))
   l=ps.ProjectSettingsTests().runtime(3);l.globals().main('unused');g=l.globals()
-  self.assertEqual(g.fields.SeamInterference,'0.03')
+  self.assertEqual(g.fields.SeamInterference,'0.03');self.assertEqual(g.fields.LockInterference,'0.03')
   l.execute("persisted={};old_registry=Registry;function Registry(...) local r=old_registry(...);r.SetString=function(self,k,v) persisted[k]=v end;return r end")
   g.lists.MaterialProfile='Фанера';g.fields.SeamInterference='0.1';g.OnLuaButton_SaveSettings(g.dialog)
   self.assertEqual(g.persisted.material_kind,'1')
+ def test_native_existing_manual_values_survive_restart(self):
+  l=ps.ProjectSettingsTests().runtime(3)
+  l.execute("""old_registry=Registry;function Registry(...) local r=old_registry(...);local get=r.GetString;r.GetString=function(self,key,default) if key=='material_kind' then return '0' elseif key=='LockInterference' then return '0.12' elseif key=='SeamInterference' then return '0.07' end;return get(self,key,default) end;return r end""")
+  l.globals().main('unused');g=l.globals()
+  self.assertEqual(g.fields.LockInterference,'0.12');self.assertEqual(g.fields.SeamInterference,'0.07')
  def test_flat_fit_and_clear_corners_for_both_materials(self):
   for kind,t,c,p in product((0,1),(1.5,3,6,9),(2,3,6),(.03,.2,.5)):
    with self.subTest(kind=kind,t=t,c=c,p=p):

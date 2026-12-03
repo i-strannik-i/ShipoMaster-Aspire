@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.22 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.23 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.22'
+local VERSION = '1.12.23'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local update_pending = nil
@@ -834,7 +834,7 @@ function main(path)
   local first_material=reg:GetString('material_kind','')==''
   for k,v in pairs(number_defaults) do
     local value = k == 'dMaterial' and thickness or reg:GetString(k,k=='SeamInterference' and reg:GetString('LockInterference',tostring(v)) or tostring(v))
-    if k=='SeamInterference' and first_material then value='0.03' end
+    if (k=='SeamInterference' or k=='LockInterference') and first_material then value='0.03' end
     if (k == 'DMaterialDna' and reg:GetBool('bottom_same',true)) or
        (k == 'TolshinaPeregorodok' and reg:GetBool('divider_same',true)) or
        (k == 'RoofThickness' and reg:GetBool('roof_same',true)) then value = thickness end

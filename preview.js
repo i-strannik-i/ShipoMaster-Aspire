@@ -2,6 +2,7 @@ function chooseMaterialProfile(field){
   var plywood=selectedLabel(field)==='Фанера';
   document.getElementById('material_kind').value=plywood?'1':'0';
   document.getElementById('SeamInterference').value=plywood?'0.10':'0.03';
+  document.getElementById('LockInterference').value=plywood?'0.10':'0.03';
   updateDimensions(true);
 }
 /* ES5 / SVG preview for Aspire's embedded HTML dialog. Schematic assembly view. */
@@ -88,7 +89,7 @@ function updateDimensions(force) {
   var select = document.getElementById('mode'), host = document.getElementById('assemblyPreview');
   if (!select || !host) return;
   var materialChoice=document.getElementById('MaterialProfile');
-  if(materialChoice){var plywood=selectedLabel(materialChoice)==='Фанера';document.getElementById('material_kind').value=plywood?'1':'0';var mh=document.getElementById('MaterialPresetHint');if(mh)mh.textContent='Стартовый боковой натяг для пробы: '+(plywood?'0,10':'0,03')+' мм. При смене материала подставляется сразу.';}
+  if(materialChoice){var plywood=selectedLabel(materialChoice)==='Фанера';document.getElementById('material_kind').value=plywood?'1':'0';var mh=document.getElementById('MaterialPresetHint');if(mh)mh.textContent='Для первой пробы: натяг замков '+(plywood?'0,10':'0,03')+' мм; боковой стык '+(plywood?'0,10':'0,03')+' мм. Оба значения можно изменить.';}
   var mode = 0, i, values = {}, keys = ['dlinna','shirina','visota','dMaterial','DMaterialDna','SmeshenieDno','KolPeregorodokPoDline','KolPeregorodokPoShirine','VisotaPeregorodok','RazmerPror','ProrRasstOtKraya','ProrMezduParal','RoofRadius','RoofThickness','BendFactor','RoofInset','RoofOverhang','dFreza','KerfRemaining','KerfTolerance','KerfMinWeb','KerfToolDiameter','kerf_tool_type'];
   // Aspire may use numeric option values while Lua reads the visible label.
   var selected=select.options && select.selectedIndex>=0 ? select.options[select.selectedIndex].text : select.value;

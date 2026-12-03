@@ -121,9 +121,9 @@ for (const mount of [0,1,2]) for (const bottom of [false,true]) for (let mode = 
     for(const [index,preset] of [[0,'0.03'],[1,'0.10']]){
       fields.MaterialProfile.selectedIndex=index;fields.MaterialProfile.value=String(index);
       context.chooseMaterialProfile(fields.MaterialProfile);
-      assert.equal(fields.material_kind.value,String(index));assert.equal(fields.SeamInterference.value,preset);
-      fields.SeamInterference.value='0.07';context.updateDimensions(true);
-      assert.equal(fields.SeamInterference.value,'0.07','Refresh must preserve manual fit');
+      assert.equal(fields.material_kind.value,String(index));assert.equal(fields.SeamInterference.value,preset);assert.equal(fields.LockInterference.value,preset);
+      fields.SeamInterference.value='0.07';fields.LockInterference.value='0.12';context.updateDimensions(true);
+      assert.equal(fields.SeamInterference.value,'0.07','Refresh must preserve manual fit');assert.equal(fields.LockInterference.value,'0.12');
     }
   }
 }
