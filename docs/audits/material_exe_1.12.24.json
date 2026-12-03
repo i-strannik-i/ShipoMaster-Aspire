@@ -1,0 +1,149 @@
+{
+  "version": "1.12.24",
+  "cases": [
+    {
+      "mode": 0,
+      "material": 0,
+      "parts": 5,
+      "status": "ok"
+    },
+    {
+      "mode": 0,
+      "material": 1,
+      "parts": 5,
+      "status": "ok"
+    },
+    {
+      "mode": 1,
+      "material": 0,
+      "parts": 8,
+      "status": "ok"
+    },
+    {
+      "mode": 1,
+      "material": 1,
+      "parts": 8,
+      "status": "ok"
+    },
+    {
+      "mode": 2,
+      "material": 0,
+      "parts": 5,
+      "status": "ok"
+    },
+    {
+      "mode": 2,
+      "material": 1,
+      "parts": 5,
+      "status": "ok"
+    },
+    {
+      "mode": 3,
+      "material": 0,
+      "parts": 8,
+      "status": "ok"
+    },
+    {
+      "mode": 3,
+      "material": 1,
+      "parts": 8,
+      "status": "ok"
+    },
+    {
+      "mode": 4,
+      "material": 0,
+      "parts": 6,
+      "status": "ok"
+    },
+    {
+      "mode": 4,
+      "material": 1,
+      "parts": 6,
+      "status": "ok"
+    },
+    {
+      "mode": 5,
+      "material": 0,
+      "parts": 5,
+      "status": "ok"
+    },
+    {
+      "mode": 5,
+      "material": 1,
+      "parts": 5,
+      "status": "ok"
+    },
+    {
+      "mode": 6,
+      "material": 0,
+      "parts": 1,
+      "status": "ok"
+    },
+    {
+      "mode": 6,
+      "material": 1,
+      "parts": 1,
+      "status": "ok"
+    },
+    {
+      "mode": 7,
+      "material": 0,
+      "parts": 6,
+      "status": "ok"
+    },
+    {
+      "mode": 7,
+      "material": 1,
+      "parts": 6,
+      "status": "ok"
+    },
+    {
+      "mode": 8,
+      "material": 0,
+      "parts": 6,
+      "status": "ok"
+    },
+    {
+      "mode": 8,
+      "material": 1,
+      "parts": 6,
+      "status": "ok"
+    },
+    {
+      "mode": 9,
+      "material": 0,
+      "parts": 3,
+      "status": "ok"
+    },
+    {
+      "mode": 9,
+      "material": 1,
+      "parts": 3,
+      "status": "ok"
+    },
+    {
+      "mode": 10,
+      "material": 0,
+      "parts": 3,
+      "status": "ok"
+    },
+    {
+      "mode": 10,
+      "material": 1,
+      "parts": 3,
+      "status": "ok"
+    },
+    {
+      "mode": 11,
+      "material": 0,
+      "parts": 3,
+      "status": "ok"
+    },
+    {
+      "mode": 11,
+      "material": 1,
+      "parts": 3,
+      "status": "ok"
+    }
+  ]
+}

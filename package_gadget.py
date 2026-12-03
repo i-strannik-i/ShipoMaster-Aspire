@@ -44,7 +44,13 @@ for audit_file,label in [('all_cutters_audit.json','ALL_CUTTERS_AUDIT'),('round_
         if audit.get('version')==VERSION and audit.get('counts',{}).get('FAILED')==0:
             shutil.copy2(audit_path,folder/f'{label}_{VERSION}.json')
 release_report=ROOT/'docs'/f'RELEASE_CHECK_{VERSION}.md'
-if release_report.is_file():shutil.copy2(release_report,folder/release_report.name)
+if release_report.is_file():
+    shutil.copy2(release_report,folder/release_report.name)
+    for prefix in ('materials','remaining_materials','material_exe'):
+        report=ROOT/'docs/audits'/f'{prefix}_{VERSION}.json'
+        if report.is_file():
+            (folder/'audits').mkdir(exist_ok=True)
+            shutil.copy2(report,folder/'audits'/report.name)
 (sources/'BUILD.txt').write_text('Python 3.11 x64\npip install shapely pyinstaller lupa ezdxf reportlab pypdf\npython -m unittest discover -s . -p test_*.py\npython -m PyInstaller --onefile --noconsole --name ShipoMasterEngine geometry_worker.py\nCopy dist/ShipoMasterEngine.exe to the gadget __runtime folder.\n',encoding='utf-8')
 licenses=folder/'LICENSES';licenses.mkdir(exist_ok=True)
 for package in ('shapely','numpy','pyinstaller','ezdxf','reportlab','pillow','fonttools','pyparsing','typing_extensions','charset_normalizer'):
