@@ -560,7 +560,7 @@ local function box_signature(o)
     local v=o[k];local n=tonumber((tostring(v):gsub(',','.')))
     values[#values+1]=k..'='..(n and string.format('%.8g',n) or tostring(v))
   end
-  return table.concat(values,'|')
+  return 'version='..VERSION..'|'..table.concat(values,'|')
 end
 local function active_sheet_key(job)
   -- ActiveSheetId is a raw SDK UUID: luabind does not define tostring for it.
@@ -568,11 +568,36 @@ local function active_sheet_key(job)
   id:SetId(job.SheetManager.ActiveSheetId)
   return id:AsString()
 end
+local function remember_passport(result,dialog)
+  if not result.passport or not result.passport_json then return end
+  local reg=Registry('ShipoMasterPassport_1')
+  local ok,err=pcall(function()
+    reg:SetString('bundle_id',result.passport.bundle_id)
+    reg:SetString('passport_json',result.passport_json)
+    reg:SetString('sheet',active_sheet_key(VectricJob()))
+  end)
+  dialog:UpdateLabelField('passport_status',ok and ('Последний комплект: '..result.passport.bundle_id..' · '..result.passport.engine_version) or ('Паспорт не сохранён: '..tostring(err)))
+end
+function OnLuaButton_SavePassport(dialog)
+  local reg=Registry('ShipoMasterPassport_1')
+  if reg:GetString('sheet','')~=active_sheet_key(VectricJob()) or reg:GetString('passport_json','')=='' then
+    notify('Сначала создайте комплект или пробники на текущем листе.');return true
+  end
+  local folder=dialog:GetTextField('passport_dir')
+  if not folder or folder:match('^%s*$') then notify('Выберите папку для паспорта.');return true end
+  local result=calculate({task='save_passport',passport_data=reg:GetString('passport_json',''),passport_dir=folder},nil,nil)
+  if result then
+    reg:SetString('folder',folder)
+    dialog:UpdateLabelField('passport_status','Сохранено: '..result.passport_path)
+  end
+  return true
+end
 local function remember_box_layout(result,o)
   local job=VectricJob();if not job.SheetManager then return end
   local reg=Registry('ShipoMasterAssembly_1')
   reg:SetString('sheet',active_sheet_key(job))
   reg:SetString('signature',box_signature(o))
+  reg:SetString('bundle_id',result.passport and result.passport.bundle_id or '')
   for k,v in pairs({x=job.MinX,y=job.MinY,width=result.width,height=result.height}) do reg:SetString(k,tostring(v)) end
 end
 function OnLuaButton_BoxAssembly(dialog)
@@ -583,6 +608,10 @@ function OnLuaButton_BoxAssembly(dialog)
     notify('Параметры изменены после создания деталей. Сначала создайте новую раскладку, затем сборочный чертёж.');return true
   end
   o.task='box_assembly';local result=calculate(o,nil,dialog);if not result then return true end
+  local expected=reg:GetString('bundle_id','')
+  if same_sheet and expected~='' and result.passport and expected~=result.passport.bundle_id then
+    notify('Паспорт расчёта не совпадает с созданной раскладкой. Сначала пересоздайте комплект.');return true
+  end
   local scale=job.InMM and 1 or 1/25.4;local gap=20*scale
   local oldMinX,oldMinY,oldMaxX,oldMaxY=job.MinX,job.MinY,job.MinX+job.Width,job.MinY+job.Height
   local baseX=same_sheet and tonumber(reg:GetString('x','')) or nil
@@ -636,6 +665,7 @@ function OnLuaButton_Create(dialog)
   if not created then return true end
   save_fields(o)
   remember_box_layout(result,o)
+  remember_passport(result,dialog)
   local status=string.format('Готово: %d деталей. Раскладка %.1f × %.1f мм.',#result.parts,result.width,result.height)
   if resized then status=status..resized end
   if result.fit_note then status=status..' '..result.fit_note
@@ -883,6 +913,10 @@ function main(path)
   dialog:AddTextField('update_available','0')
   dialog:AddTextField('update_check_state','idle')
   dialog:AddLabelField('about_update_status','Проверка обновлений начнётся в фоне после открытия окна.')
+  local passport_reg=Registry('ShipoMasterPassport_1')
+  dialog:AddTextField('passport_dir',passport_reg:GetString('folder',''))
+  dialog:AddDirectoryPicker('ChoosePassport','passport_dir',true)
+  dialog:AddLabelField('passport_status','Паспорт создаётся вместе с комплектом или пробниками.')
   dialog:AddTextField('export_dir','')
   dialog:AddDirectoryPicker('ChooseExport','export_dir',true)
   dialog:AddLabelField('status','Задайте размеры и нажмите «Создать в Aspire». Все размеры — в мм.')

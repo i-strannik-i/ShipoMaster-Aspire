@@ -56,18 +56,20 @@ def add_info(result,sheet_width=0,sheet_height=0):
   contours=[];labels=[];hpaper=2.6
   for part in result['parts']:
    shape=part_shape(part);x0,y0,x1,y1=shape.bounds;ident=part['name'].split('_')[0]
-   h=min(hpaper/scale,(x1-x0)*.7/max(width(ident,1),1),(y1-y0)*.35)
+   marking=part.get('coupon_label',ident);bundle=result.get('passport',{}).get('bundle_id','')
+   h=min(hpaper/scale,(x1-x0)*.7/max(width(marking,1),width(bundle,.55),1),(y1-y0)*.25)
    anchor=shape.representative_point()
    for _ in range(12):
-    x=anchor.x-width(ident,h)/2;y=anchor.y-h/2
-    if shape.covers(box(x,y,x+width(ident,h),y+h)):break
+    w=max(width(marking,h),width(bundle,.55*h));x=anchor.x-w/2;y=anchor.y-h
+    if shape.covers(box(x,y,x+w,y+2*h)):break
     h*=.8
-   x=anchor.x-width(ident,h)/2;y=anchor.y-h/2
-   contours+=text_contours(ident,x,y,h)
-   labels.append(dict(part=part['name'],text=ident,x=x,y=y,height=h))
+   x=anchor.x-width(marking,h)/2;y=anchor.y
+   contours+=text_contours(marking,x,y,h)
+   if bundle:contours+=text_contours(bundle,anchor.x-width(bundle,.55*h)/2,y-h,.55*h)
+   labels.append(dict(part=part['name'],text=ident,marking=marking,bundle_id=bundle,x=x,y=y,height=h))
   result['cut_width']=result['width'];result['cut_height']=result['height']
   result['info']=dict(layer='INFO',contours=contours,labels=labels,paper_text_height=hpaper,
-      a4_scale=scale,note='Только номера деталей. Перечень и размеры — на сборочном чертеже. INFO не фрезеровать.')
+      a4_scale=scale,passport_id=result.get('passport',{}).get('bundle_id',''),note='Номера и паспорт комплекта. Перечень и размеры — на сборочном чертеже. INFO не фрезеровать.')
   return result
  rows=[]
  for part in result['parts']:

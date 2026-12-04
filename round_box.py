@@ -551,6 +551,7 @@ def round_assembly(result):
     s.path(rectangle(210,297),True);s.text(105,282,title+' — СБОРКА',3.5,True)
     size=f'Ширина {fmt(D)} × длина {fmt(L)} × высота {fmt(H)} мм' if oval else f'Наружный Ø {fmt(D)} мм × высота {fmt(H)} мм'
     s.text(105,271,size,3,True)
+    if result.get('passport'):s.text(10,262,'КОМПЛЕКТ '+result['passport']['bundle_id']+' / '+result['passport']['engine_version'],2.1)
     lid=result['parts'][2];dx,dy=lid['origin']
     paths=[[(x-dx+D/2,y-dy+L/2) for x,y in c['points']] for c in lid['contours'] if c['closed']]
     p,_=fit_path(s,paths,(25,172,70,70));s.text(60,250,'ВИД СВЕРХУ',3,True)

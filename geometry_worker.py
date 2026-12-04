@@ -513,7 +513,7 @@ def suggest_kerf_tools(opts,limit=2,inventory=None):
     return []
 
 
-def build(options):
+def _build_request(options):
     if str(options.get('task','')).lower()=='cage':
         from cage_geometry import build_cage
         return build_cage(options)
@@ -542,6 +542,11 @@ def build(options):
             try:_build(opts|{'dFreza':tool});alternatives.append(tool)
             except ValueError:pass
         raise CutterFitError([*error.issues,inventory['note']],diameter,alternatives) from error
+
+
+def build(options):
+    from box_passport import attach_passport
+    return attach_passport(_build_request(options))
 
 def lua(value):
     if value is None:return 'nil'
@@ -596,11 +601,14 @@ def main():
         if opts.get('task') in ('update_check','update_download'):
             from gadget_updates import check_update,download_update
             result=check_update(VERSION) if opts['task']=='update_check' else download_update(VERSION)
+        elif opts.get('task')=='save_passport':
+            from box_passport import save_passport
+            result=save_passport(opts.get('passport_data',''),opts.get('passport_dir',''))
         else:
             result=build(opts)
             if opts.get('task')=='box_assembly':
                 from box_assembly import build_box_assembly
-                metadata={k:result[k] for k in ('options','round_box','profile_selection','automatic_count_adjustment') if k in result}
+                metadata={k:result[k] for k in ('options','round_box','profile_selection','automatic_count_adjustment','passport','passport_json','fit_note') if k in result}
                 result=build_box_assembly(result)
                 result.update(metadata)
             else:
@@ -621,6 +629,9 @@ def main():
             instructions=machining_instructions(result)
             if instructions:
                 (folder/f'ShipoMaster_{stamp}_KERF_DEPTH.txt').write_text(instructions,encoding='utf-8-sig')
+            if result.get('passport_json'):
+                from box_passport import save_passport
+                save_passport(result['passport_json'],folder)
         output.with_suffix('.json').write_text(json.dumps(result,ensure_ascii=False),encoding='utf-8')
     except Exception as e:
         result={'ok':False,'error':str(e)}

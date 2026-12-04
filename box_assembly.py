@@ -76,6 +76,7 @@ def build_box_assembly(result):
  s.path(rectangle(210,page_height),True);s.text(105,284,'СБОРОЧНЫЙ ЧЕРТЁЖ',4,True);s.text(105,276,MODES[mode].upper(),3.2,True)
  s.text(105,268,(f'Заготовка: Д {fmt(L)} × Ш {fmt(W)} × Т {fmt(bt)} мм' if mode==6 else f'Корпус: Ш {fmt(W)} × Д {fmt(L)} × В {fmt(H)} мм'),2.8,True)
  s.wrap(10,260,fit_description(result),190,2.1,3)
+ if result.get('passport'):s.text(10,264,'КОМПЛЕКТ '+result['passport']['bundle_id']+' / '+result['passport']['engine_version'],2.1)
  front=[rectangle(W,H)];side=[rectangle(L,H)];fullH=H
  if mode==8:
   part=next(p for p in result['parts'] if p['role']=='arch_end');shape=part_shape(part);b=shape.bounds
