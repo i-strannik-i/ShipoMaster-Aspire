@@ -5,6 +5,7 @@ from itertools import combinations,islice
 from layout_info import text_contours,width,part_shape,NAMES
 from shapely import affinity
 from shapely.geometry import LineString,box
+from material_rules import fit_description
 
 MODES=['Простой ящик','Ящик с перегородками','Дно в пазы','Дно в пазы и перегородки','Шип-паз под крышку','Книжка с прорезями','Заготовка с прорезями','Дно и крышка в пазы','Изогнутая крышка']
 class Sheet:
@@ -74,6 +75,7 @@ def build_box_assembly(result):
  extra=max(0,((count+1)//2-1)*6-48);page_height=297+extra
  s.path(rectangle(210,page_height),True);s.text(105,284,'СБОРОЧНЫЙ ЧЕРТЁЖ',4,True);s.text(105,276,MODES[mode].upper(),3.2,True)
  s.text(105,268,(f'Заготовка: Д {fmt(L)} × Ш {fmt(W)} × Т {fmt(bt)} мм' if mode==6 else f'Корпус: Ш {fmt(W)} × Д {fmt(L)} × В {fmt(H)} мм'),2.8,True)
+ s.wrap(10,260,fit_description(result),190,2.1,3)
  front=[rectangle(W,H)];side=[rectangle(L,H)];fullH=H
  if mode==8:
   part=next(p for p in result['parts'] if p['role']=='arch_end');shape=part_shape(part);b=shape.bounds

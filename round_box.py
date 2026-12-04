@@ -12,7 +12,7 @@ from cutter_checks import CutterFitError,check_flex_cuts,check_profile_access
 from joint_locks import curved_locked_cut,flat_contact_cut
 from version import VERSION
 from material_profiles import seam_profile,recommended_seam_interference
-from material_rules import minimum_web,through_intervals
+from material_rules import minimum_web,through_intervals,fit_description
 from numeric_limits import bounded_count
 from vector_cleanup import clean_contours
 
@@ -362,8 +362,10 @@ def build_round_box(o,*,planning_only=False):
             slot=relieved_rectangle(a-gap,low,b+gap,high,cutter)
             if press_locks:
                 contacts=[((a,z+bt/2),(1,0)),((b,z+bt/2),(-1,0))]
-                slot=(flat_contact_cut(slot,contacts,cutter,o['LockInterference'],half_width=max(.05,bt*.35)) if o['material_kind']>=0 else curved_locked_cut(slot,contacts,cutter,o['LockInterference'],half_width=max(.1,bt/2-.1)))
-                wall_lock_contacts.append([[list(point),list(direction)] for point,direction in contacts])
+                released=o['lid_removable'] and z==levels[1]
+                press=-max(gap,.05) if released else o['LockInterference']
+                slot=(flat_contact_cut(slot,contacts,cutter,press,half_width=max(.05,bt*.35)) if o['material_kind']>=0 or released else curved_locked_cut(slot,contacts,cutter,press,half_width=max(.1,bt/2-.1)))
+                if not released:wall_lock_contacts.append([[list(point),list(direction)] for point,direction in contacts])
             slots.append(slot)
     # End-panel edge notches also occupy the top/bottom bands when the
     # closed-mortise option is off. Keep all locking heads clear of both.
@@ -441,6 +443,7 @@ def build_round_box(o,*,planning_only=False):
                 if high>low+.01:append_stroke(LineString([(x,low),(x,high)]))
     check_flex_cuts(SimpleNamespace(shapes=[SimpleNamespace(geometry=wall,strokes=strokes+seam_strokes,stroke_settings=settings)]),cutter)
     disk=panel_outer if closed else wall_outer.buffer(-t-gap)
+    lid_disk=disk
     lock_contacts=list(wall_lock_contacts)
     for a,b in bands:
         start=a-gap if closed else a;end=b+gap if closed else b
@@ -467,11 +470,16 @@ def build_round_box(o,*,planning_only=False):
                     p,tangent,norm,offset=path.frame(station)
                     point=(p[0]+(offset+contact_delta)*norm[0],p[1]+(offset+contact_delta)*norm[1])
                     contacts.append((point,(sign*tangent[0],sign*tangent[1])))
+                released_mortise=flat_contact_cut(mortise,contacts,cutter,-max(gap,.05),half_width=max(.05,t*.35)) if o['lid_removable'] else None
                 mortise=(flat_contact_cut(mortise,contacts,cutter,o['LockInterference'],half_width=max(.05,t*.35)) if o['material_kind']>=0 else curved_locked_cut(mortise,contacts,cutter,o['LockInterference'],half_width=max(.1,t/2-.1)))
                 lock_contacts.append([[list(point),list(direction)] for point,direction in contacts])
+            else:released_mortise=None
             if panel_outer.exterior.distance(mortise)<bridge-1e-5:
                 raise ValueError('Не хватает наружной перемычки у пазов панели. Увеличьте размеры или уменьшите фрезу.')
             disk=disk.difference(mortise)
+            top_cut=released_mortise if released_mortise is not None else mortise
+            if panel_outer.exterior.distance(top_cut)<bridge-1e-5:raise ValueError('У съёмной крышки не хватает наружной перемычки. Увеличьте размер или перемычку панели.')
+            lid_disk=lid_disk.difference(top_cut)
         else:
             sector=surface_polygon([surface(s,-gap) for s in stations]+[surface(s,-t-gap-.02) for s in reversed(stations)])
             disk=disk.union(sector)
@@ -486,8 +494,11 @@ def build_round_box(o,*,planning_only=False):
         raise ValueError('Закрытые пазы панели пересекаются. Уменьшите количество шипов или фрезу.')
     check_profile_access(wall,cutter,'Стенка')
     check_profile_access(disk,cutter,'Дно / крышка')
+    if not closed:lid_disk=disk
+    if lid_disk.geom_type!='Polygon' or not lid_disk.is_valid or closed and len(lid_disk.interiors)!=count:raise ValueError('Пазы съёмной крышки пересекаются или разделяют панель.')
+    check_profile_access(lid_disk,cutter,'Крышка')
     parts=[];cursor=10
-    for index,(role,g,thickness) in enumerate([('wall',wall,t),('bottom',disk,bt),('lid',disk,bt)]):
+    for index,(role,g,thickness) in enumerate([('wall',wall,t),('bottom',disk,bt),('lid',lid_disk,bt)]):
         x0,y0,x1,y1=g.bounds;dx,dy=cursor-x0,10-y0
         g=affinity.translate(g,dx,dy)
         contours=[dict(closed=True,hole=False,points=list(g.exterior.coords))]
@@ -512,10 +523,13 @@ def build_round_box(o,*,planning_only=False):
             if not exported.is_valid:raise ValueError('Не удалось вывести корректный замкнутый контур.')
             contours=clean_contours(closed_contours+[c for c in contours if not c['closed']])
         locks_in_part=(2*count if role!='wall' else 0) if closed else (4*count if role=='wall' else 0)
+        if o['lid_removable']:
+            if closed and role=='lid':locks_in_part=0
+            elif not closed and role=='wall':locks_in_part=2*count
         parts.append(dict(name=f'{index+1:03d}_{role}',role=role,thickness=thickness,origin=[dx,dy],contours=contours,area=g.area,joint_lock_count=locks_in_part if press_locks else 0))
         cursor+=x1-x0+10
     o=dict(o,dlinna=L,roof_cut_type=pattern,KolPoShirine=count,KolPoVisote=seam['count'])
-    return dict(ok=True,version=VERSION,options=o,parts=parts,roof=None,
+    result=dict(ok=True,version=VERSION,options=o,parts=parts,roof=None,
                 round_box=dict(diameter=D if not oval else None,width=D,length=L,shape='ellipse' if mode==10 else 'stadium' if mode==11 else 'circle',
                                inner_radius=r if not oval else None,minimum_inner_radius=r,neutral_offset=edge_inset+outer_inset,
                                neutral_radius=neutral if not oval else None,solid_neutral_radius=path.solid_radius if not oval else None,
@@ -524,8 +538,10 @@ def build_round_box(o,*,planning_only=False):
                                tab_count=count,bands=[list(band) for band in bands],levels=levels,inset=inset,kerf=kerf,
                                joint_type='wall_tabs_panel_mortises' if closed else 'edge_notches',outer_bridge=bridge,wall_edge_inset=edge_inset,
                                cut_pattern=pattern,seam=seam,press_locks=press_locks,lock_interference=o['LockInterference'] if press_locks else 0,
-                               lock_contacts=lock_contacts,lock_contact_part='panels' if closed else 'wall'),joint_lock_count=4*count if press_locks else 0,
+                               lock_contacts=lock_contacts,lock_contact_part='panels' if closed else 'wall',lid_removable=o['lid_removable']),joint_lock_count=sum(p['joint_lock_count'] for p in parts),
                 width=cursor,height=max(H,D,L)+20,thickness=max(t,bt))
+    result['fit_note']=fit_description(result)
+    return result
 
 
 def round_assembly(result):
@@ -551,7 +567,7 @@ def round_assembly(result):
     for text in [f'001 — СТЕНКА: развёртка по нейтральной линии {meta["developed_length"]:.2f} мм.',
                  f'002 — ДНО; 003 — КРЫШКА: по {meta["tab_count"]} закрытых пазов.' if closed else f'002 — ДНО; 003 — КРЫШКА: по {meta["tab_count"]} краевых шипов.',
                  f'Шипы на стенке. Наружная перемычка панелей не менее {meta["outer_bridge"]:.2f} мм.' if closed else 'Краевые соединения без наружной удерживающей перемычки.',
-                 ((('Панели: ' if closed else 'Краевые пазы стенки: ')+f'по два подминаемых выступа в пазе, натяг {meta["lock_interference"]:.2f} мм с торца.') if meta['press_locks'] else 'Подминаемые выступы соединений дна и крышки выключены.'),
+                 fit_description(result),
                  '1. Обработать прорези с внутренней стороны. Проверить изгиб на пробнике.',
                  f'Стык без клея: {seam["count"]} замков, глубина {seam["depth"]:.2f} мм, натяг {seam["lock_interference"]:.2f} мм по контуру головки. '+('Шов на прямой стороне.' if seam['on_straight'] else ''),
                  '2. Согнуть стенку. Совместить головки и захваты со смещением по толщине.',

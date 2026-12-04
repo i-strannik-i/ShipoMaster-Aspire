@@ -66,7 +66,7 @@ local cage_defaults = {
   CagePdfWidth=210,
   CagePdfHeight=297,
 }
-local bool_defaults = {divider_removable=false,kerf_auto_tolerance=true,bottom_same=true, divider_same=true, height_same=true, centered=true, auto_joints=true, radius_auto=true,roof_same=true,roof_hinge=true,kerf_auto_remaining=true,bottom_in_grooves=false,walls_in_grooves=false,joint_locks=true,profile_db=false,kerf_db=false,kerf_same_tool=true,auto_profile_tool=false}
+local bool_defaults = {lid_removable=false,divider_removable=false,kerf_auto_tolerance=true,bottom_same=true, divider_same=true, height_same=true, centered=true, auto_joints=true, radius_auto=true,roof_same=true,roof_hinge=true,kerf_auto_remaining=true,bottom_in_grooves=false,walls_in_grooves=false,joint_locks=true,profile_db=false,kerf_db=false,kerf_same_tool=true,auto_profile_tool=false}
 local modes = {
   'Простой', 'Простой с перегородками', 'С дном в пазы',
   'С дном в пазы с перегородками', 'Шип-паз под крышку',
@@ -638,7 +638,8 @@ function OnLuaButton_Create(dialog)
   remember_box_layout(result,o)
   local status=string.format('Готово: %d деталей. Раскладка %.1f × %.1f мм.',#result.parts,result.width,result.height)
   if resized then status=status..resized end
-  if result.joint_lock_count and result.joint_lock_count>0 then status=status..string.format(' Посадочные площадки: %d; натяг %.2f мм.',result.joint_lock_count,tonumber((tostring(o.LockInterference):gsub(',','.'))) or 0.1) end
+  if result.fit_note then status=status..' '..result.fit_note
+  elseif result.joint_lock_count and result.joint_lock_count>0 then status=status..string.format(' Посадочные площадки: %d; натяг %.2f мм.',result.joint_lock_count,tonumber((tostring(o.LockInterference):gsub(',','.'))) or 0.1) end
   local bend=result.roof or result.round_box
   if result.round_box and result.round_box.seam and result.round_box.seam.kind=='puzzle_joint_no_glue' then
     local seam=result.round_box.seam

@@ -23,7 +23,7 @@ from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_
 from version import VERSION
 from tool_inventory import available_inventory
 from vector_cleanup import clean_points
-from material_rules import minimum_web
+from material_rules import minimum_web,fit_description
 DEFAULTS = dict(material_kind=-1, mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     dMaterial=9, DMaterialDna=9, Zazor=0.2, DlinaShipa=20,
     KolPoVisote=3, KolPoShirine=3, KolPoDlinne=3, count_mode=0,
@@ -31,7 +31,7 @@ DEFAULTS = dict(material_kind=-1, mode=2, shirina=100, dlinna=200, visota=100, d
     TolshinaPeregorodok=9, VisotaPeregorodok=100, SmeshenieDno=8,
     SmeshenieKr=3, RazmerPror=100, ProrKolPoShirine=3,
     ProrMezduLin=10, ProrMezduParal=5, ProrRasstOtKraya=50,
-    bottom_same=True, divider_removable=False, divider_same=True, height_same=True, centered=True,
+    bottom_same=True, lid_removable=False, divider_removable=False, divider_same=True, height_same=True, centered=True,
     RoofRadius=50, RoofThickness=4, BendFactor=0.5,
     radius_auto=True, roof_same=True, roof_hinge=True,
     roof_mount=0, RoofInset=8, RoofOverhang=8,
@@ -112,6 +112,8 @@ class Shape:
             self.joint_cuts=[affinity.rotate(g,degrees,origin=center) for g in self.joint_cuts]
         if hasattr(self,'receiver_cuts'):
             self.receiver_cuts=[affinity.rotate(g,degrees,origin=center) for g in self.receiver_cuts]
+        if hasattr(self,'release_cuts'):
+            self.release_cuts=[affinity.rotate(g,degrees,origin=center) for g in self.release_cuts]
 
     def _combine(self, target, union=False):
         if not union and self.kind=='rectangle':
@@ -170,6 +172,9 @@ class Layer:
         removable=getattr(geom.F,'divider_removable',False) and (divider or target.Name=='Peregorodka')
         material_kind=getattr(self,'material_kind',-1)
         cut=(straight_fit_cut(x0,y0,x1,y1,self.cutter,gap,-max(gap,.05) if removable else interference,closed=final_closed,material_kind=material_kind) if material_kind>=0 or removable else locked_cut(x0,y0,x1,y1,self.cutter,gap,interference,closed=final_closed))
+        if getattr(geom.F,'lid_removable',False) and geom.F.mode in (4,7):
+            clear=straight_fit_cut(x0,y0,x1,y1,self.cutter,gap,-max(gap,.05),closed=final_closed,material_kind=material_kind)
+            target.release_cuts=getattr(target,'release_cuts',[])+[clear]
         if closed and not target.geometry.buffer(1e-6).covers(cut):
             raise CutterFitError(['Разгрузки замков выходят за край детали или соседнего выреза. Увеличьте отступ/размеры детали или выберите меньшую фрезу.'])
         if not removable:
@@ -215,6 +220,7 @@ def normalize(options):
     if opts['material_kind'] not in (-1,0,1):raise ValueError('Выберите материал: монолитный поликарбонат или фанера.')
     mode=input_number('mode',opts['mode'])
     if mode not in range(12):raise ValueError('Неизвестный вид ящика.')
+    if mode not in (4,7,9,10,11):opts['lid_removable']=False
     inactive=set()
     if mode not in (1,3):
         inactive.update(('KolPeregorodokPoDline','KolPeregorodokPoShirine','TolshinaPeregorodok','VisotaPeregorodok'))
@@ -393,12 +399,13 @@ def _build(options):
             center=((s.geometry.bounds[0]+s.geometry.bounds[2])/2,
                     (s.geometry.bounds[1]+s.geometry.bounds[3])/2)
             for hole in holes:
+                if opts['lid_removable']:
+                    hole=hole.union(unary_union([c for c in getattr(s,'release_cuts',[]) if c.intersection(hole).area>1e-6]))
                 reflected=affinity.scale(hole,xfact=-1 if index in (0,4) else 1,
                                         yfact=1 if index in (0,4) else -1,origin=center)
                 s.geometry=make_valid(s.geometry.difference(reflected))
-            if opts['joint_locks']:s.lock_count=getattr(s,'lock_count',0)+2*len(holes)
+            if opts['joint_locks'] and not opts['lid_removable']:s.lock_count=getattr(s,'lock_count',0)+2*len(holes)
     if layer.capture_cuts and opts['mode'] not in (5,6):
-        from shapely.ops import unary_union
         for s in layer.shapes:
             receivers=getattr(s,'receiver_cuts',[])
             if not receivers:continue
@@ -422,6 +429,13 @@ def _build(options):
             s.geometry=affinity.translate(s.geometry,dx,dy)
             s.strokes=[affinity.translate(g,dx,dy) for g in s.strokes]
             cursor=s.geometry.bounds[2]+10
+    if opts['mode'] in (4,7):
+        bottom=next(s for s in layer.shapes if s.Name=='DNO')
+        g=bottom.geometry
+        if opts['lid_removable']:g=g.difference(unary_union(getattr(bottom,'release_cuts',[])))
+        shift=max(s.geometry.bounds[2] for s in layer.shapes)+10-bottom.LeftX
+        lid=Shape(layer,affinity.translate(g,shift,0));lid.Name='LID'
+        lid.lock_count=0 if opts['lid_removable'] else getattr(bottom,'lock_count',0)
     parts=[]
     for index,s in enumerate(layer.shapes):
         if opts['material_kind']>=0 and s.strokes and s.stroke_settings.get('operation')!='blind_kerf':
@@ -436,8 +450,8 @@ def _build(options):
         s.geometry=set_precision(s.geometry,0.00001)
         for poly in polygons(s.geometry):
             if poly.area>=1e-5:check_profile_access(poly,opts['dFreza'],f'Деталь {index+1}')
-        role='arch_end' if s.Name=='ARCH_END' else 'roof_lock' if s.Name=='ROOF_LOCK' else 'lid' if s.Name=='ROOF' else 'bottom' if s.Name=='DNO' or opts['mode']==6 else 'divider' if s.Name=='Peregorodka' else 'wall'
-        thickness=opts['RoofThickness'] if s.Name=='ROOF' else opts['DMaterialDna'] if role=='bottom' else opts['TolshinaPeregorodok'] if role=='divider' else opts['dMaterial']
+        role='arch_end' if s.Name=='ARCH_END' else 'roof_lock' if s.Name=='ROOF_LOCK' else 'lid' if s.Name in ('ROOF','LID') else 'bottom' if s.Name=='DNO' or opts['mode']==6 else 'divider' if s.Name=='Peregorodka' else 'wall'
+        thickness=opts['RoofThickness'] if s.Name=='ROOF' else opts['DMaterialDna'] if role in ('bottom','lid') else opts['TolshinaPeregorodok'] if role=='divider' else opts['dMaterial']
         contours=[]
         for poly in polygons(s.geometry):
             if poly.area<1e-5:continue
@@ -448,18 +462,6 @@ def _build(options):
         if len(list(polygons(s.geometry)))>1:
             raise CutterFitError(['Выбранные размеры пазов и разгрузок разделяют деталь на несвязанные куски.'])
         parts.append(dict(name=f'{index+1:03d}_{role}',role=role,thickness=thickness,contours=contours,area=s.geometry.area,joint_lock_count=getattr(s,'lock_count',0)))
-    if opts['mode'] in (4,7):
-        # The old macro made the upper joints but left duplicating the lid to the user.
-        # Include that matching second bottom panel as an explicit sixth part.
-        lid=deepcopy(next(p for p in parts if p['role']=='bottom'))
-        lid['name']='006_lid';lid['role']='lid'
-        lid['thickness']=opts['DMaterialDna']
-        max_x=max(s.geometry.bounds[2] for s in layer.shapes)
-        lid_shape=next(s for s in layer.shapes if s.Name=='DNO')
-        shift=max_x+10-lid_shape.LeftX
-        for contour in lid['contours']:
-            contour['points']=[(x+shift,y) for x,y in contour['points']]
-        parts.append(lid)
     if not parts:raise ValueError('Не создано ни одной детали.')
     coords=[xy for p in parts for c in p['contours'] for xy in c['points']]
     bounds=[min(p[0] for p in coords),min(p[1] for p in coords),max(p[0] for p in coords),max(p[1] for p in coords)]
@@ -470,10 +472,12 @@ def _build(options):
             contour['points']=clean_points(((x+dx,y+dy) for x,y in contour['points']),contour['closed'])
         part['contours']=[c for c in part['contours'] if c['points']]
     check_flex_cuts(layer,opts['dFreza'])
-    return dict(ok=True,version=VERSION,options=opts,parts=parts,roof=roof_info,
+    result=dict(ok=True,version=VERSION,options=opts,parts=parts,roof=roof_info,
                 joint_lock_count=sum(p['joint_lock_count'] for p in parts),
                 width=bounds[2]-bounds[0]+20,height=bounds[3]-bounds[1]+20,
                 thickness=max(part['thickness'] for part in parts))
+    result['fit_note']=fit_description(result)
+    return result
 
 def suggest_kerf_tools(opts,limit=2,inventory=None):
     """Keep all dimensions/fit settings; verify each proposed tool pair fully."""

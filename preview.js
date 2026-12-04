@@ -127,6 +127,7 @@ function updateDimensions(force) {
   document.getElementById('roundSeamNote').style.display=mode>=9?'':'none';
   document.getElementById('pressFitLocks').style.display='';
   document.getElementById('seamInterferenceRow').style.display=mode>=9?'':'none';
+  document.getElementById('lidFitRow').style.display=mode===4||mode===7||mode>=9?'':'none';
   document.getElementById('lockUsageNote').textContent='Натяг на прямых посадочных площадках. Съёмные перегородки — без силового натяга. Проверьте соединение и гиб на коротком образце.';
   var materialStock=mode===8&&!document.getElementById('roof_same').checked?values.RoofThickness:mode===6&&!document.getElementById('bottom_same').checked?values.DMaterialDna:values.dMaterial;
   var materialWeb=Math.max(1,materialStock*(selectedLabel(materialChoice)==='Фанера'?0.35:0.5));

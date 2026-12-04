@@ -18,6 +18,7 @@ def through_intervals(span, requested, minimum_pitch):
 
 def fit_description(result):
     o=result['options']
+    if o['mode']==6:return 'Гибкая заготовка без соединений.'
     if not o['joint_locks']:return 'Плотная посадка отключена; соединения с прибавкой.'
     if o['material_kind']>=0:
         text=f"Прямые площадки контакта: натяг {o['LockInterference']:g} мм с торца."
