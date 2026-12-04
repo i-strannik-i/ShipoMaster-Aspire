@@ -13,6 +13,10 @@ for label_file in ('ShipoMaster_Aspire.lua','ShipoMaster_Aspire.html','README_RU
     if VERSION not in (ROOT/label_file).read_text(encoding='utf-8'):
         raise RuntimeError('Version label mismatch: '+label_file)
 folder=ROOT/'package'/NAME
+if folder.exists():
+    # This directory contains only generated staging files, never user projects.
+    assert folder.resolve()==(ROOT.resolve()/'package'/NAME)
+    shutil.rmtree(folder)
 folder.mkdir(parents=True,exist_ok=True)
 for name in ('ShipoMaster_Aspire.lua','ShipoMaster_Aspire.html','preview.js','led_calculator.js','cage_ui.js','dialog_ui.js','README_RU.txt','VERIFICATION_RU.txt'):
     shutil.copy2(ROOT/name,folder/name)
@@ -33,7 +37,7 @@ for name in ('requirements.txt','gadget_updates.py','box_assembly.py','test_box_
 shutil.copy2(ROOT/'test_book_wall_grooves.py',sources/'test_book_wall_grooves.py')
 for name in ('test_dialog_layout.py','led_calculator.js','test_led_calculator.js','test_led_calculator.py','round_box.py','test_round_box.py','test_round_joint_locks.py','test_round_seam_relief.py','test_round_seam_count.py','test_round_kerf_limits.py','test_kerf_recommendations.py','test_user_inputs.py','tool_inventory.py','test_tool_inventory.py','test_gadget_notices.py','test_seam_receiver_face.py'):shutil.copy2(ROOT/name,sources/name)
 shutil.copy2(ROOT/'audit_cutters.py',sources/'audit_cutters.py')
-for name in ('fit_coupons.py','test_fit_coupons.py','box_passport.py','test_box_passport.py','material_rules.py','test_lid_fit.py','test_through_webs.py','numeric_limits.py','vector_cleanup.py','tool_selection.py','test_maximum_tool.py',
+for name in ('test_samples_browser.py','fit_coupons.py','test_fit_coupons.py','box_passport.py','test_box_passport.py','material_rules.py','test_lid_fit.py','test_through_webs.py','numeric_limits.py','vector_cleanup.py','tool_selection.py','test_maximum_tool.py',
              'test_auto_profile_native.py','test_audit_boundaries.py','test_seam_press_fit.py','test_side_interference.py','material_profiles.py','make_seam_coupon.py','test_material_profiles.py','test_material_fit.py','audit_material_release.py','audit_remaining_materials.py','test_end_kerf_grid.py','test_preview_auto_browser.py','test_auto_kerf_tolerance.py','audit_extended.py','run_test_audit.py'):
     shutil.copy2(ROOT/name,sources/name)
 for audit_file,label in [('all_cutters_audit.json','ALL_CUTTERS_AUDIT'),('round_cutters_audit.json','ROUND_CUTTERS_AUDIT'),
@@ -46,7 +50,7 @@ for audit_file,label in [('all_cutters_audit.json','ALL_CUTTERS_AUDIT'),('round_
 release_report=ROOT/'docs'/f'RELEASE_CHECK_{VERSION}.md'
 if release_report.is_file():
     shutil.copy2(release_report,folder/release_report.name)
-    for prefix in ('materials','remaining_materials','material_exe'):
+    for prefix in ('materials','remaining_materials','material_exe','workflows'):
         report=ROOT/'docs/audits'/f'{prefix}_{VERSION}.json'
         if report.is_file():
             (folder/'audits').mkdir(exist_ok=True)

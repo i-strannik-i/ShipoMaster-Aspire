@@ -50,6 +50,7 @@ def part_shape(part):
 
 def add_info(result,sheet_width=0,sheet_height=0):
  if not result.get('parts'):return result
+ if result.get('coupon'):sheet_width=0;sheet_height=0
  if not result.get('cage'):
   # Box dimensions and names belong to the assembly sheet; retain only locators.
   scale=min(190/max(result['width'],sheet_width),277/max(result['height'],sheet_height))
@@ -70,6 +71,20 @@ def add_info(result,sheet_width=0,sheet_height=0):
   result['cut_width']=result['width'];result['cut_height']=result['height']
   result['info']=dict(layer='INFO',contours=contours,labels=labels,paper_text_height=hpaper,
       a4_scale=scale,passport_id=result.get('passport',{}).get('bundle_id',''),note='Номера и паспорт комплекта. Перечень и размеры — на сборочном чертеже. INFO не фрезеровать.')
+  if result.get('coupon'):
+   # Long trial descriptions need a readable external legend, not tiny text
+   # forced inside a narrow mating tongue. Geometry and its identity stay fixed.
+   h=hpaper/scale;step=1.6*h;y=result['height']+step*(len(result['parts'])+2)
+   texts=['ПРОБНИКИ '+result['passport']['bundle_id']+' — INFO НЕ ФРЕЗЕРОВАТЬ']
+   contours+=text_contours(texts[0],10,y,h)
+   for p in result['parts']:
+    text=p['coupon_label']+f" · Т {p['thickness']:g} мм"
+    paths=[c for c in p['contours'] if not c['closed']]
+    if paths and paths[0].get('operation')=='blind_kerf':text+=f" · глубина {paths[0]['depth']:g}, остаток {paths[0]['remaining']:g} мм"
+    y-=step;contours+=text_contours(text,10,y,h);texts.append(text)
+   result['height']+=step*(len(result['parts'])+3)
+   result['width']=max(result['width'],max(width(t,h) for t in texts)+20)
+   result['info']['texts']=texts
   return result
  rows=[]
  for part in result['parts']:

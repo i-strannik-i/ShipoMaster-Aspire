@@ -1,0 +1,66 @@
+{
+  "version": "1.12.25",
+  "cases": [
+    {
+      "mode": 0,
+      "task": "coupons_and_passport_export",
+      "parts": 6,
+      "status": "ok"
+    },
+    {
+      "mode": 6,
+      "task": "coupons_and_passport_export",
+      "parts": 1,
+      "status": "ok"
+    },
+    {
+      "mode": 8,
+      "task": "coupons_and_passport_export",
+      "parts": 7,
+      "status": "ok"
+    },
+    {
+      "mode": 9,
+      "task": "coupons_and_passport_export",
+      "parts": 13,
+      "status": "ok"
+    },
+    {
+      "mode": 10,
+      "task": "coupons_and_passport_export",
+      "parts": 13,
+      "status": "ok"
+    },
+    {
+      "mode": 11,
+      "task": "coupons_and_passport_export",
+      "parts": 13,
+      "status": "ok"
+    },
+    {
+      "mode": 4,
+      "task": "removable_lid_and_bound_assembly",
+      "status": "ok"
+    },
+    {
+      "mode": 7,
+      "task": "removable_lid_and_bound_assembly",
+      "status": "ok"
+    },
+    {
+      "mode": 9,
+      "task": "removable_lid_and_bound_assembly",
+      "status": "ok"
+    },
+    {
+      "mode": 10,
+      "task": "removable_lid_and_bound_assembly",
+      "status": "ok"
+    },
+    {
+      "mode": 11,
+      "task": "removable_lid_and_bound_assembly",
+      "status": "ok"
+    }
+  ]
+}

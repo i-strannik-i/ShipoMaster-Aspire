@@ -1,8 +1,8 @@
 -- VECTRIC LUA SCRIPT
--- ShipoMaster Aspire 1.12.24 / Aspire 12.5
+-- ShipoMaster Aspire 1.12.25 / Aspire 12.5
 -- Geometry provenance is documented in README_RU.txt and the engine sources.
 
-local VERSION = '1.12.24'
+local VERSION = '1.12.25'
 local TITLE = 'ШипоМастер Aspire ' .. VERSION
 local script_dir = ''
 local update_pending = nil
@@ -87,6 +87,11 @@ local function project_thickness()
 end
 
 local function smart_joints(dialog,o)
+  if o.mode==6 then
+    o.count_mode=1;dialog:UpdateDropDownListValue('count_mode',joints[2])
+    for _,key in ipairs({'KolPoVisote','KolPoDlinne','KolPoShirine'}) do o[key]=1;dialog:UpdateTextField(key,'1') end
+    return true
+  end
   local function number(key)
     local n = tonumber((tostring(o[key]):gsub(',','.')))
     if not n or n ~= n or n <= 0 or n > 10000 then return nil end
@@ -682,7 +687,11 @@ function OnLuaButton_FitCoupons(dialog)
   end
   Registry('ShipoMasterAssembly_1'):SetString('has_samples','1')
   remember_passport(result,dialog)
-  dialog:UpdateLabelField('coupon_status','Создано '..#result.parts..' деталей рядом с прежним листом. После вырезания выберите лучшие варианты посадки. '..(result.coupon.has_bend and 'Пробник гиба — с внутренней стороной и исходной глубиной.' or 'Активного рисунка гиба нет.'))
+  local values={}
+  for _,p in ipairs(result.coupon.presets) do
+    if result.coupon.has_fit or result.coupon.has_seam then values[#values+1]='V'..p.index..': '..(result.coupon.has_fit and ('соединения '..p.fit..' мм') or '')..(result.coupon.has_seam and ('; стык '..p.seam..' мм') or '') end
+  end
+  dialog:UpdateLabelField('coupon_status',table.concat(values,' · ')..' Создано '..#result.parts..' деталей рядом с прежним листом. После вырезания выберите лучшие варианты посадки. '..(result.coupon.has_bend and 'Пробник гиба — с внутренней стороной и исходной глубиной.' or 'Активного рисунка гиба нет.'))
   dialog:UpdateLabelField('status','Пробники добавлены отдельно. Основной комплект сохранён. INFO не фрезеровать.')
   return true
 end

@@ -38,5 +38,7 @@ class ThroughWebTests(unittest.TestCase):
     def test_flat_blank_does_not_depend_on_box_height(self):
         r=_build(dict(mode=6,material_kind=0,dMaterial=3,dFreza=3,shirina=200,dlinna=320,visota=1))
         verify(r)
+        from tool_selection import suggest_joint_counts
+        self.assertEqual(suggest_joint_counts(r['options'])['KolPoVisote'],1)
 
 if __name__=='__main__':unittest.main()

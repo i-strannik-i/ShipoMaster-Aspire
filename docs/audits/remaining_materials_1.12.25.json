@@ -1,0 +1,2099 @@
+{
+  "summary": {
+    "version": "1.12.25",
+    "pairs": 44,
+    "builds": 88,
+    "accepted": 88,
+    "rejected": 0,
+    "failed": 0,
+    "material_sensitive_pairs": 44
+  },
+  "cases": [
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 0,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "031e4854ac6ca9801b0233c6c6207e2f48c191f38757c095ce2ac2ab91c269d1",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "b1645c3073c30155c36ce2437f4a7e8831f043e96087b5096da9758480130454",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 0,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "78be723fdffc996a31e976416514665f4fc8ac4098c2713422d1c67b82106b90",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "9f8473f7bf4b4f978020809c375624aa49f314fef16debde9407db955c7a307f",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 0,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "a10a149e92f5c30709ab95b7b993efa3fc0981b61e79de30ea9066709dbffd87",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "7130c7e2920fb7601fec00c592d3cb0d86d6f17b63421a260dbb581d8db561d8",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 1,
+        "dMaterial": 3,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 2,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "d06cc07410242c981df3846d7bdf80fb78d01306e7db82cd8207b69e7bfae4bd",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "0b8551ab4e991e98ff8e30d9b4a966614ebcfe514d91c0c5324eb4f7a1e67687",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 1,
+        "dMaterial": 6,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 2,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "6b1244995a870f0b5590fd247e7cd06e6cef908c0cda6979ff0c16614ab7c6ac",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "5b5985a0f079107f1dc12a1dacc7e2c5e54d24dd1b5bc0513b6b13b09b2c1a6c",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 1,
+        "dMaterial": 3,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 4,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "c73d25a885c175df1c7d06d68b875ff989b6e78fda36635df582159bd9aa6b87",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "0bb1edede4b3d277ec0ed77ca07089fb3fc9d8636a79d47e6086b56c2a8d33db",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 1,
+        "dMaterial": 6,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 4,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "aa0872147188fbaa35344d792306d8b261efd86ec6e075c5381aa6d695d7c8e5",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "117b26aec276d13f62444987a11725abc6a484ed7fd856f122ca01f72acf1eff",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 1,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "60ef7c2045ed7125062efbabad46c936671e90fd5bd022704343e7cd1412f112",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "8b36e87cc449c8cefe3a9e20dc3a743dcea7982c3b287abf887bc49bc317fc27",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 1,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "3b018f9bd84a893445c76fd106159160afe4d0d55676699f50fe757a36e0e29d",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "0d804ecf753edc695e85349e25c407660004a869862e4c6b52ce14ddd1ff3d50",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 1,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "c29a291db1da4156e43d0c813f7c0f557d624e944543a6fb540e6d5216980b86",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "e9b58c6a2b37b8a488b7bf04df05d0e54ebf6c8cc594c60586eda56348964762",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 2,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "cfce5c3739357590a41313a693c4a3cc3bf8c0b3f23c1a1d34dd9c863bf743fc",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "22bb0bd16c1665ce7b51eb3b5379bd2b8d1ba3ba78b7fd001db9a57be5a40f94",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 2,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "af925170108731aad8ddd4602eed185711c08af77f2221bd8e5e309360e28d50",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "39ffd276233a1afddd29089bda6a758d940f7a70f43037c52218bb95ad4c6483",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 2,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "314b4468a72f2cd517030ca36409054c23a299f6fa799cb769333ac089dd5a20",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "2eef653cef3872b56dcd9947d52a08d7a3235c4358710ba6c8b2b14eaef66310",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 3,
+        "dMaterial": 3,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 2,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "d449439c5d6ef4e236fbb950f4f46c4999190bc40c5b18929c301bc1edabe719",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "30a791a9b1540cb1e97fb94cf291d64c2540529148b60d05c619647258d8df45",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 3,
+        "dMaterial": 6,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 2,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "aee3638d4e8bca6b16f3da1b09a6509b9ae83e98baff7f8117e990891e371916",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "74ab6915e8de3226539d74fa6606fd77dbdee5d4aa96d25eabd977e6a81be385",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 3,
+        "dMaterial": 3,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 4,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "7186e0e7d1a06511891e4e9c509a9b61631f6b426394c7e5338870ba784fc3bb",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "d5972102d6ea644d42431c1e36c85cf6be5044cb1cd032ac75f87e4c61243446",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 3,
+        "dMaterial": 6,
+        "dFreza": 2,
+        "divider_same": false,
+        "TolshinaPeregorodok": 4,
+        "height_same": false,
+        "VisotaPeregorodok": 80
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "0e7f3e74a96dec535eec37975d085149032038765aa20bebfef7a78bc91e907f",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "583f92de7121814ddb1d606692fd3d45e48e6113602f12a8a4b32371e0df3975",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 3,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "75b6681ff0aee712e7d2744356c90a4e43b0fce76052a60a3f3a81b1f163657f",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "160731052fb9bd8c98e9e106d657f356ba730e231b822a0155f9323dbfdcedc4",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 3,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "02f47f8b696e2926e73b48c6036c280b910420cbc33365107474191459fe6fe3",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "a25b783bfc6ed753eb55694bf67772ced06e6406ac3c833497c7e313fcd59cf7",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 3,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "0a114bc0b6fda4cf7808ff79e40546b4fc8aef502b234ab528697d8e52fbae3c",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "1666dca43b5f5b6232419bdad65d5f53ad2fc13f787c46a3f432ae8a5897669e",
+          "parts": 8,
+          "roles": [
+            "bottom",
+            "divider",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 96
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 4,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "4cef8edd184d98a1a8d91567a5b28ddc4c6087a3e60d1941c73bfb7129ac288d",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "090ea76a957a3d5fd43ef5042353a25a089f14c0e1b7a89bad1085429282d169",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 4,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "77e9eea2414411c9ab8dbc95589faee5ebb04bad87431585f8797855a97015ee",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "026df4e6066f86761517cbcd90513372c60f92cfbf04b2066653f56d8408e667",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 4,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "cd47ef408acd0a39a488b908bc766d35eb93e9bd71d4717f30ec46c24e0bce64",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "3ee01c24ffe557e7efdf82ec91e08e5e8324dff46327f8986619356066dd9033",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 5,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "96b23f18a7e1148a8005ee629771d8f7f25585ea71f4352cf806cb2f4b553be8",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 154,
+          "locks": 42
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "b3beffb256518c28987aa2820a4ee09a6f5c072d93fbb36e846829a6e38cde4b",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 154,
+          "locks": 42
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 5,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "84e0a3b73008d5dd2c9803337fe7880c0f03f04b897ab0fad59eb076c51ebc62",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 108,
+          "locks": 42
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "c27309cd84f5b7b995e99be524c5b06ceea817eee4fd91a2cf3b64c76a208201",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 122,
+          "locks": 42
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 5,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "a1f4832696062404ad0d767b2c6426bc17c99148740399803ed1dae5c8c79b93",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 87,
+          "locks": 42
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "4e1c75ad7d7c70483026065d99c5ce49b84beefcbbe5c1c793b4ac5dd09d6817",
+          "parts": 5,
+          "roles": [
+            "bottom",
+            "wall"
+          ],
+          "strokes": 101,
+          "locks": 42
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 6,
+        "dMaterial": 3,
+        "dFreza": 2,
+        "ProrMezduParal": 12,
+        "ProrMezduLin": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "16ba39b40db2487e094a944a37dee754bedd1648e877d94bf18754546c11e4f3",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 31,
+          "locks": 0
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "aaa42596e1dd467210f5f221ec04c62963d667a48328da5b078f3a98fd6deacd",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 31,
+          "locks": 0
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 6,
+        "dMaterial": 3,
+        "dFreza": 2,
+        "ProrMezduParal": 3,
+        "ProrMezduLin": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "e2c177e8e9745ff3c3b1db01b33e2273ece2c0358ebca9ccd402391e36ce2e6e",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 101,
+          "locks": 0
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "4ba238cbf248aecf99989546306f3ff3abd978cf9d012bb13b27d2589b8b91ae",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 115,
+          "locks": 0
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 6,
+        "dMaterial": 3,
+        "dFreza": 2,
+        "ProrMezduParal": 6,
+        "ProrMezduLin": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "40ae2f512b07286978f6231ebbd12b0618924c0ae0ca243bb6333e17cd4e1335",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 59,
+          "locks": 0
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "661f25b99bd55549655d5e876f1f1f9fd0d5a254e9ea91359de834063273c7cc",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 59,
+          "locks": 0
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 6,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "6e77702c69c0545d30d20bac78a8fea1da6db70ad769c7c946edaf235e9ff837",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 73,
+          "locks": 0
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "d3f0ff66c9f993e15d96fea8a54e08a3525cf5e24803abe608865e60e4447bfa",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 73,
+          "locks": 0
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 6,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "ffc940c7c9f35d9bd9b3e75d63b954a009ed57399d3959249f1b418bb853b70d",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 52,
+          "locks": 0
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "3d8e73407c01922356b972675ef803f5f0988d54490d2e8410fe332e8b068b7d",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 59,
+          "locks": 0
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 6,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "178ea88408ab4da35e18ce2e861203d93ddce14a06aa473b2cf0e57d7e6a6d89",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 42,
+          "locks": 0
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "47f0baf82529b6652f62f35b5d7be05fbb79c81d636e64703c7c33beae2d39ae",
+          "parts": 1,
+          "roles": [
+            "bottom"
+          ],
+          "strokes": 49,
+          "locks": 0
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 7,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "1b45de87a98bc19b02c8ca6febf08769b097eb9ee100ba2b2e9a0d1f7dde958c",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "8e020a5e59021a57a8ad4d25cb88feef4626699fd649fce5ff67b3b31be650de",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 7,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "9ee44bea98dfd3770e494b448e052212d888f54ddb057b893dc6d1f45e33d6b4",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "691b0ee2090308270c7f06d1f37d28df75057d61ceb3de55a74edd36482964b5",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 7,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "98d9f46570d6a6abb9824c314327cb5048d4a96c9e02f1780e547996366be31f",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "fcc76f10528a76cc0f3b2ff911e3271b37bab9d4d8b34e56e00753d39f6ebb39",
+          "parts": 6,
+          "roles": [
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 72
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 3,
+        "dFreza": 3,
+        "roof_cut_type": 0,
+        "roof_mount": 0,
+        "KerfTolerance": 0.5,
+        "kerf_auto_remaining": false,
+        "KerfRemaining": 1,
+        "KerfToolDiameter": 6,
+        "kerf_tool_type": 1
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "9af87107f99835bbe6ca0bcf127b42371133aef9e19c305e9202b83d5cc23587",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "7b511e37c5594842d343b9d8037f070228d1284f14efc2751273dacbbd72906a",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 3,
+        "dFreza": 3,
+        "roof_cut_type": 0,
+        "roof_mount": 1,
+        "KerfTolerance": 0.5,
+        "kerf_auto_remaining": false,
+        "KerfRemaining": 1,
+        "KerfToolDiameter": 6,
+        "kerf_tool_type": 1
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "e1dbdf0d7979130028b834f055e5316e0a30d326deac5adb0536a38d5bcee02a",
+          "parts": 12,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "roof_lock",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "b61279ed594fb08e95300cd03f3676dec0edbda2c29922e47ccb9f37ee84bb2b",
+          "parts": 12,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "roof_lock",
+            "wall"
+          ],
+          "strokes": 0,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 3,
+        "dFreza": 3,
+        "roof_cut_type": 1,
+        "roof_mount": 0,
+        "KerfTolerance": 0.5,
+        "kerf_auto_remaining": false,
+        "KerfRemaining": 1,
+        "KerfToolDiameter": 6,
+        "kerf_tool_type": 1
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "d359c5b4c5af01fed40be670c948dba4376b4ac592c925df2c42b26ce48ce2b8",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 217,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "00c7e35ab79fa86548db1eeaed4c746c7f5ca20d948aa2c382b50028bf201d7a",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 217,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 3,
+        "dFreza": 3,
+        "roof_cut_type": 1,
+        "roof_mount": 1,
+        "KerfTolerance": 0.5,
+        "kerf_auto_remaining": false,
+        "KerfRemaining": 1,
+        "KerfToolDiameter": 6,
+        "kerf_tool_type": 1
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "d2c6a5d6dbb7c4145f9b735eafa9b1f4b12f02bcffd4f26d5d16c129b7bdd052",
+          "parts": 12,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "roof_lock",
+            "wall"
+          ],
+          "strokes": 217,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "bd0d2e1804033eb07c727808e04136d7d0e761bfd0644d1c669ceca3e4c48b48",
+          "parts": 12,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "roof_lock",
+            "wall"
+          ],
+          "strokes": 217,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 3,
+        "dFreza": 3,
+        "roof_cut_type": 2,
+        "roof_mount": 0,
+        "KerfTolerance": 0.5,
+        "kerf_auto_remaining": false,
+        "KerfRemaining": 1,
+        "KerfToolDiameter": 6,
+        "kerf_tool_type": 1
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "33e18d3f395b1ecf355afec8a162adc33c9ceef5913b5eedb745cefa2a344817",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 16,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "8f83e0203f8acf10425b56023ad27abe7195b4ed6c8e6a0acb9f9cece89eda5e",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 16,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 3,
+        "dFreza": 3,
+        "roof_cut_type": 2,
+        "roof_mount": 1,
+        "KerfTolerance": 0.5,
+        "kerf_auto_remaining": false,
+        "KerfRemaining": 1,
+        "KerfToolDiameter": 6,
+        "kerf_tool_type": 1
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "17bf0682037750a62e2736784d9113314760e70a663b5379c35cd07ab13fb61e",
+          "parts": 12,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "roof_lock",
+            "wall"
+          ],
+          "strokes": 32,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "151c5ff80a0d8fb6a9d817a16d47366c49eb6219063ac134c900d2291b4d693b",
+          "parts": 12,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "roof_lock",
+            "wall"
+          ],
+          "strokes": 32,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 3,
+        "dFreza": 3
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "d359c5b4c5af01fed40be670c948dba4376b4ac592c925df2c42b26ce48ce2b8",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 217,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "00c7e35ab79fa86548db1eeaed4c746c7f5ca20d948aa2c382b50028bf201d7a",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 217,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 6,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "35a87592a673577694cd25e727f547b17aff53597f4b8053c1c469dfb8ab08e4",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 150,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "e1f2b038ff67984866bf8ce7f3e8a94f16648015efc8de9d62b19d759f0c2688",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 175,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    },
+    {
+      "options": {
+        "shirina": 200,
+        "dlinna": 320,
+        "visota": 140,
+        "Zazor": 0.2,
+        "count_mode": 1,
+        "KolPoVisote": 3,
+        "KolPoDlinne": 3,
+        "KolPoShirine": 3,
+        "KolPeregorodokPoDline": 2,
+        "KolPeregorodokPoShirine": 1,
+        "mode": 8,
+        "dMaterial": 9,
+        "dFreza": 4
+      },
+      "results": [
+        {
+          "material": 0,
+          "status": "ok",
+          "sha256": "afb1865dcac78ea6889c58c739fc0c8e45174c46db6d3f6a32254b1335c92506",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 122,
+          "locks": 48
+        },
+        {
+          "material": 1,
+          "status": "ok",
+          "sha256": "596ec05f4af5f94849f679514e9f5ff0080bdd2b506408616152f884115b47c3",
+          "parts": 6,
+          "roles": [
+            "arch_end",
+            "bottom",
+            "lid",
+            "wall"
+          ],
+          "strokes": 143,
+          "locks": 48
+        }
+      ],
+      "material_changes_geometry": true
+    }
+  ]
+}

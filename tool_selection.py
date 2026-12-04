@@ -37,6 +37,7 @@ def joint_stocks(o):
 
 def suggest_joint_counts(o):
     """Keep the native fast suggestion and the worker's candidate in agreement."""
+    if o['mode']==6:return dict(KolPoVisote=1,KolPoDlinne=1,KolPoShirine=1,count_mode=1)
     t,c,g=o['dMaterial'],o['dFreza'],o['Zazor'];bottom=o['DMaterialDna']
     minimum=max(t,2*c+2*g);target=max(2*t,3*c+2*g);counts={}
     for axis,key in [('visota','KolPoVisote'),('dlinna','KolPoDlinne'),('shirina','KolPoShirine')]:
