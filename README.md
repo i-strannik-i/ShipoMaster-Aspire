@@ -8,6 +8,8 @@
 
 [Скачать установщик 1.12.24](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases/download/v1.12.24/ShipoMaster_Aspire_1.12.24.vgadget) · [Релизы](https://github.com/i-strannik-i/ShipoMaster-Aspire/releases) · [Полное руководство](docs/USER_GUIDE_RU.md) · [Сообщить об ошибке](https://github.com/i-strannik-i/ShipoMaster-Aspire/issues)
 
+[Правила всех 12 видов коробок и предложения по улучшению](docs/BOX_RULES_AND_IMPROVEMENTS_RU.md) — размеры, соединения, материалы, прорези, сборка и приоритеты доработок.
+
 В версии 1.12.24 натяг панелей и постоянных перегородок действует на прямых посадочных площадках. Добавлены съёмные перегородки без силового натяга, минимальные перемычки под материал и автоматическая сетка несквозных пропилов изогнутой крышки. [Изменения и проверка](docs/RELEASE_CHECK_1.12.24.md).
 
 ## Для чего предназначен
