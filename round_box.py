@@ -12,6 +12,7 @@ from cutter_checks import CutterFitError,check_flex_cuts,check_profile_access
 from joint_locks import curved_locked_cut,flat_contact_cut
 from version import VERSION
 from material_profiles import seam_profile,recommended_seam_interference
+from material_rules import minimum_web,through_intervals
 from numeric_limits import bounded_count
 from vector_cleanup import clean_contours
 
@@ -392,6 +393,8 @@ def build_round_box(o,*,planning_only=False):
     else:
         free=wall.difference(unary_union(slots).buffer(cutter/2+max(1,o['KerfMinWeb'])))
         safe_radius=cutter/2
+        if o['material_kind']>=0 and pattern==1:
+            free=free.intersection(wall.buffer(-(safe_radius+minimum_web(o['material_kind'],t)+.002),quad_segs=128))
     free=free.intersection(box(seam['land']+safe_radius,0,C-seam['land']-safe_radius,H))
     if closed and not kerf:
         margin=max(cutter,o['ProrMezduLin'],o['KerfMinWeb'])
@@ -423,6 +426,9 @@ def build_round_box(o,*,planning_only=False):
                   count=len(strokes)+len(seam_strokes))
     elif pattern==1:
         rows=bounded_count(C/o['ProrMezduParal'],1000,'Ряды прорезей стенки',rounding='ceil');step=C/rows
+        if o['material_kind']>=0:
+            rows=through_intervals(C,o['ProrMezduParal'],cutter+minimum_web(o['material_kind'],t));step=C/rows
+            settings=dict(operation='through_flex',min_web=minimum_web(o['material_kind'],t))
         if rows>1000:raise ValueError('Более 1000 рядов прорезей стенки: увеличьте шаг.')
         segments=o['ProrKolPoShirine'];web=o['ProrMezduLin']
         length=(H-(segments+1)*web)/segments
@@ -433,7 +439,7 @@ def build_round_box(o,*,planning_only=False):
                 a=web+j*(length+web)+(length+web)/2*(i%2)
                 low=max(0,a);high=min(H,a+length)
                 if high>low+.01:append_stroke(LineString([(x,low),(x,high)]))
-    check_flex_cuts(SimpleNamespace(shapes=[SimpleNamespace(strokes=strokes+seam_strokes,stroke_settings=settings)]),cutter)
+    check_flex_cuts(SimpleNamespace(shapes=[SimpleNamespace(geometry=wall,strokes=strokes+seam_strokes,stroke_settings=settings)]),cutter)
     disk=panel_outer if closed else wall_outer.buffer(-t-gap)
     lock_contacts=list(wall_lock_contacts)
     for a,b in bands:

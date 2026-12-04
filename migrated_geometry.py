@@ -1,6 +1,7 @@
 # Migrated geometry from the user-supplied ShipoYashchik V2.01.
 from math import floor, sin, sqrt, pi, ceil
 from numeric_limits import joint_count
+from material_rules import minimum_web,through_intervals
 PI = pi
 def vint(x): return int(round(float(x)))
 def ЗаменаТчкНаЗапт(x): return float(x)
@@ -359,6 +360,9 @@ def РисуемПрорези(Storona):
     DlinaProrezi = (s.SizeHeight - (vint(F.ProrKolPoShirine) + 1) * float(F.ProrMezduLin)) / vint(F.ProrKolPoShirine)
     DlinaPerem = float(F.ProrMezduLin)
     KolRyadov = max(1, ceil(float(F.RazmerPror) / float(F.ProrMezduParal)))
+    if getattr(F,'material_kind',-1)>=0:
+        web=minimum_web(F.material_kind,F.DMaterialDna)
+        KolRyadov=through_intervals(float(F.RazmerPror),float(F.ProrMezduParal),float(F.dFreza)+web)
     MezduParal = float(F.RazmerPror) / KolRyadov
     KolPoShirine = vint(F.ProrKolPoShirine)
     s25 = 0
@@ -370,7 +374,7 @@ def РисуемПрорези(Storona):
     Xc = s.LeftX + F.ProrRasstOtKraya
     s_BottomY = s.BottomY
     for i in range(vint(0), vint(KolRyadov)+1):
-        Yc = s_BottomY - 0.01
+        Yc = s_BottomY - (0 if getattr(F,'material_kind',-1)>=0 else .01)
         for j in range(vint(0), vint(KolPoShirine)+1):
             if ((i / 2 - vint(i / 2)) != 0) and ((j == 0) or (j == KolPoShirine)):
                 dY = DlinaProrezi / 2 + DlinaPerem / 2
@@ -384,7 +388,7 @@ def РисуемПрорези(Storona):
                     pass
                     dY = DlinaProrezi
             if dY > 0:
-                s25 = ActiveLayer.CreateLineSegment(Xc, Yc, Xc, Yc + dY + 0.01)
+                s25 = ActiveLayer.CreateLineSegment(Xc, Yc, Xc, Yc + dY + (0 if getattr(F,'material_kind',-1)>=0 else .01))
                 s = s25.Trim(s, False, False)
             Yc = Yc + dY + DlinaPerem
         Xc = Xc + MezduParal

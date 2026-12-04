@@ -5,6 +5,7 @@ from shapely.geometry import Polygon, Point, LineString, box
 from cutter_checks import CutterFitError
 from kerf_bending import plan_kerfs,plan_kerfs_auto
 from numeric_limits import bounded_count
+from material_rules import minimum_web,through_intervals
 
 
 def relieved_rectangle(x0,y0,x1,y1,cutter):
@@ -153,6 +154,7 @@ def add_curved_roof(layer,opts,shape_factory):
         cut_length=(end-start-(segments+1)*bridge)/segments;pitch=cut_length+bridge
         if developed<=2*margin:raise ValueError('Мало места для гибких прорезей: уменьшите толщину крышки или отключите прорези.')
         rows=bounded_count((developed-2*margin)/opts['ProrMezduParal'],1000,'Ряды прорезей крышки',rounding='ceil')
+        if opts['material_kind']>=0:rows=through_intervals(developed-2*margin,opts['ProrMezduParal'],cutter+minimum_web(opts['material_kind'],thickness))
         if rows>1000:raise ValueError('Слишком много рядов прорезей крышки: увеличьте шаг.')
         for row in range(rows+1):
             y=margin+(developed-2*margin)*row/rows

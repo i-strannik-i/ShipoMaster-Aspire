@@ -89,13 +89,13 @@ class MaterialFitTests(unittest.TestCase):
             web=max(1,t*(.5 if kind==0 else .35))
             opts=normalize(dict(material_kind=kind,mode=mode,dMaterial=t,roof_cut_type=2,
                            KerfMinWeb=.1,ProrMezduLin=.1,kerf_auto_remaining=False,KerfRemaining=1))
-            if mode in (5,6):self.assertEqual(opts['ProrMezduLin'],web)
+            if mode in (5,6):self.assertEqual(opts['ProrMezduLin'],opts['dFreza']+web)
             else:self.assertEqual(opts['KerfMinWeb'],web)
             if mode in (5,6):self.assertGreaterEqual(opts['ProrMezduParal'],opts['dFreza']+web)
             self.assertEqual(opts['KerfRemaining'],1)
         for kind in (0,1):
             o=normalize(dict(material_kind=kind,mode=11,dMaterial=6,roof_cut_type=1,ProrMezduLin=.1,KerfMinWeb=.1))
-            self.assertEqual(o['ProrMezduLin'],o['KerfMinWeb'])
+            self.assertEqual(o['ProrMezduLin'],o['dFreza']+o['KerfMinWeb'])
 
     def test_roof_auto_grid_ignores_hidden_manual_tolerance(self):
         for kind,mount in product((0,1),(0,1)):

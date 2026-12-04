@@ -92,11 +92,18 @@ def check_flex_cuts(layer,diameter):
     if diameter<=0:return
     for part_index,shape in enumerate(layer.shapes):
         strokes=shape.strokes
-        if len(strokes)<2:continue
+        if not strokes:continue
         width=getattr(shape,'stroke_settings',{}).get('effective_width',diameter)
+        web=getattr(shape,'stroke_settings',{}).get('min_web',0)
+        geometry=getattr(shape,'geometry',None)
+        if web and geometry is not None:
+            for line in strokes:
+                if line.distance(geometry.boundary)<width/2+web-1e-5:
+                    raise CutterFitError([f'Деталь {part_index+1}: у контура не сохраняется перемычка {web:g} мм после прохода фрезы.'])
+        if len(strokes)<2:continue
         tree=STRtree(strokes)
         for index,line in enumerate(strokes):
-            for candidate in tree.query(line.buffer(width+0.0001).envelope):
+            for candidate in tree.query(line.buffer(width+web+0.0001).envelope):
                 other=int(candidate)
                 if other<=index:continue
                 if (getattr(shape,'stroke_settings',{}).get('operation')=='blind_kerf'
@@ -108,5 +115,7 @@ def check_flex_cuts(layer,diameter):
                     # into collinear fragments; the gap is already empty.
                     continue
                 distance=line.distance(strokes[other])
+                if web and distance-width<web-1e-5:
+                    raise CutterFitError([f'Деталь {part_index+1}: фактическая перемычка {distance-width:.3f} мм меньше требуемой {web:g} мм. Увеличьте шаг/промежутки или уменьшите фрезу.'])
                 if distance<=width+1e-4:
                     raise CutterFitError([f'Деталь {part_index+1}: расстояние между гибкими прорезями {distance:.2f} мм; ширина реза {width:g} мм объединит прорези и уберёт перемычку.'],role='kerf' if getattr(shape,'stroke_settings',{}).get('operation')=='blind_kerf' else 'profile')

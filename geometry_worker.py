@@ -23,6 +23,7 @@ from cutter_checks import CutterFitError,TOOLS,rectangular_cut_issue,check_flex_
 from version import VERSION
 from tool_inventory import available_inventory
 from vector_cleanup import clean_points
+from material_rules import minimum_web
 DEFAULTS = dict(material_kind=-1, mode=2, shirina=100, dlinna=200, visota=100, dFreza=4,
     dMaterial=9, DMaterialDna=9, Zazor=0.2, DlinaShipa=20,
     KolPoVisote=3, KolPoShirine=3, KolPoDlinne=3, count_mode=0,
@@ -291,7 +292,7 @@ def normalize(options):
         if not 0<=opts[key]<=20:raise ValueError('Количество перегородок: от 0 до 20.')
     for key in ['KolPoVisote','KolPoShirine','KolPoDlinne','ProrKolPoShirine']:
         if not 1<=opts[key]<=100:raise ValueError('Количество пазов/прорезей: от 1 до 100.')
-    if min(opts['shirina'],opts['dlinna'],opts['visota'])<=2*opts['dMaterial']:
+    if min(opts['shirina'],opts['dlinna'],*(() if mode==6 else (opts['visota'],)))<=2*opts['dMaterial']:
         raise ValueError('Габариты должны быть больше двойной толщины стенок.')
     if (opts['mode'] in (2,3,7) or opts['mode']==8 and opts['bottom_in_grooves']) and not 0<opts['SmeshenieDno']<opts['visota']-opts['DMaterialDna']:
         raise ValueError('Смещение дна должно быть положительным и помещаться по высоте.')
@@ -340,14 +341,14 @@ def normalize(options):
                 raise ValueError('Прорези крышки не помещаются по длине: уменьшите перемычки/число сегментов или увеличьте длину.')
     if opts['material_kind']>=0:
         # Conservative prototype geometry minima; these are not strength data.
-        stock=opts['RoofThickness'] if opts['mode']==8 else opts['DMaterialDna'] if opts['mode']==6 else opts['dMaterial']
-        web=max(1,stock*(.5 if opts['material_kind']==0 else .35))
+        stock=opts['RoofThickness'] if opts['mode']==8 else opts['DMaterialDna'] if opts['mode'] in (5,6) else opts['dMaterial']
+        web=minimum_web(opts['material_kind'],stock)
         if opts['mode'] in (5,6) or opts['mode']==8 and opts['roof_cut_type']==1:
-            opts['ProrMezduLin']=max(opts['ProrMezduLin'],web)
+            opts['ProrMezduLin']=max(opts['ProrMezduLin'],opts['dFreza']+web)
             available=(opts['dlinna']-2*(opts['dMaterial']+max(2*opts['RoofThickness'],2*opts['dFreza']))) if opts['mode']==8 else opts['shirina']
             if (opts['ProrKolPoShirine']+1)*opts['ProrMezduLin']>=available:raise ValueError('Перемычки выбранного материала не помещаются: уменьшите число сегментов или увеличьте детали.')
         if opts['mode']>=8 and (blind or mode>=9 and through):opts['KerfMinWeb']=max(opts['KerfMinWeb'],web)
-        if mode>=9 and through:opts['ProrMezduLin']=max(opts['ProrMezduLin'],web)
+        if mode>=9 and through:opts['ProrMezduLin']=max(opts['ProrMezduLin'],opts['dFreza']+web)
         if through:opts['ProrMezduParal']=max(opts['ProrMezduParal'],opts['dFreza']+web)
     return opts
 
@@ -423,6 +424,13 @@ def _build(options):
             cursor=s.geometry.bounds[2]+10
     parts=[]
     for index,s in enumerate(layer.shapes):
+        if opts['material_kind']>=0 and s.strokes and s.stroke_settings.get('operation')!='blind_kerf':
+            stock=opts['RoofThickness'] if s.Name=='ROOF' else opts['DMaterialDna'] if s.Name=='DNO' or opts['mode']==6 else opts['dMaterial']
+            web=minimum_web(opts['material_kind'],stock)
+            free=s.geometry.buffer(-(opts['dFreza']/2+web+.002),quad_segs=128)
+            s.strokes=[g for stroke in s.strokes for g in lines(stroke.intersection(free)) if g.length>.01]
+            if not s.strokes:raise CutterFitError(['После сохранения перемычек не осталось места для прорезей. Увеличьте гибкую деталь или уменьшите фрезу.'])
+            s.stroke_settings=dict(operation='through_flex',min_web=web)
         # Remove sub-micron tangencies before rounding contours for Aspire.
         # Otherwise adjoining round-tool envelopes can serialize as a crossing.
         s.geometry=set_precision(s.geometry,0.00001)
