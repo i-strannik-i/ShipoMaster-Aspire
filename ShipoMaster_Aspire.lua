@@ -598,6 +598,7 @@ local function remember_box_layout(result,o)
   reg:SetString('sheet',active_sheet_key(job))
   reg:SetString('signature',box_signature(o))
   reg:SetString('bundle_id',result.passport and result.passport.bundle_id or '')
+  reg:SetString('has_samples','0')
   for k,v in pairs({x=job.MinX,y=job.MinY,width=result.width,height=result.height}) do reg:SetString(k,tostring(v)) end
 end
 function OnLuaButton_BoxAssembly(dialog)
@@ -616,6 +617,7 @@ function OnLuaButton_BoxAssembly(dialog)
   local oldMinX,oldMinY,oldMaxX,oldMaxY=job.MinX,job.MinY,job.MinX+job.Width,job.MinY+job.Height
   local baseX=same_sheet and tonumber(reg:GetString('x','')) or nil
   local baseY=same_sheet and tonumber(reg:GetString('y','')) or nil
+  if reg:GetString('has_samples','0')=='1' then baseX=nil;baseY=nil end
   local right=baseX and baseX+(tonumber(reg:GetString('width','0')) or 0)*scale or oldMaxX
   local dx=right+gap;local dy=baseY or oldMinY
   if math.abs(oldMaxX)<.001 then dx=(baseX or oldMinX)-gap-result.width*scale end
@@ -646,12 +648,74 @@ function OnLuaButton_BoxAssembly(dialog)
   return true
 end
 
+function OnLuaButton_FitCoupons(dialog)
+  local o=read_fields(dialog);if not o then return true end
+  o.task='fit_coupons'
+  local result=calculate(o,nil,dialog);if not result then return true end
+  if not result.coupon then notify('Движок не вернул пробники. Переустановите актуальный гаджет.');return true end
+  -- Reserve space outside the old sheet in world coordinates, for any datum.
+  local job=VectricJob();local scale=job.InMM and 1 or 1/25.4
+  local w,h=result.width*scale,result.height*scale
+  local oldx,oldy,oldright,oldtop=job.MinX,job.MinY,job.MinX+job.Width,job.MinY+job.Height
+  local x=math.abs(oldright)<.001 and oldx-20*scale-w or oldright+20*scale
+  local y=math.abs(oldtop)<.001 and -h or oldy
+  local width=job.Width+2*math.max(0,x+w-oldright,oldx-x)
+  local height=job.Height+2*math.max(0,y+h-oldtop,oldy-y)
+  job.SheetManager:ResizeSheet(job.SheetManager.ActiveSheetId,width,height,MaterialBlock().Thickness,false)
+  job=VectricJob()
+  if x<job.MinX-.001 or y<job.MinY-.001 or x+w>job.MinX+job.Width+.001 or y+h>job.MinY+job.Height+.001 then
+    notify('Aspire не выделил место для пробников. Векторы не добавлены.');return true
+  end
+  local dx,dy=(x-job.MinX)/scale,(y-job.MinY)/scale
+  for _,part in ipairs(result.parts) do for _,c in ipairs(part.contours) do for _,point in ipairs(c.points) do point[1]=point[1]+dx;point[2]=point[2]+dy end end end
+  if result.info then for _,c in ipairs(result.info.contours) do for _,point in ipairs(c.points) do point[1]=point[1]+dx;point[2]=point[2]+dy end end end
+  result.width=job.Width/scale;result.height=job.Height/scale
+  local success,created=pcall(add_vectors,result)
+  if not success or not created then notify('Пробники не добавлены: '..tostring(created));return true end
+  local reg=Registry('ShipoMasterCoupons_1')
+  reg:SetString('sheet',active_sheet_key(VectricJob()))
+  reg:SetString('signature',box_signature(o))
+  reg:SetString('has_fit',result.coupon.has_fit and '1' or '0')
+  reg:SetString('has_seam',result.coupon.has_seam and '1' or '0')
+  for _,p in ipairs(result.coupon.presets) do
+    reg:SetString('fit_'..p.index,tostring(p.fit));reg:SetString('seam_'..p.index,tostring(p.seam))
+  end
+  Registry('ShipoMasterAssembly_1'):SetString('has_samples','1')
+  remember_passport(result,dialog)
+  dialog:UpdateLabelField('coupon_status','Создано '..#result.parts..' деталей рядом с прежним листом. После вырезания выберите лучшие варианты посадки. '..(result.coupon.has_bend and 'Пробник гиба — с внутренней стороной и исходной глубиной.' or 'Активного рисунка гиба нет.'))
+  dialog:UpdateLabelField('status','Пробники добавлены отдельно. Основной комплект сохранён. INFO не фрезеровать.')
+  return true
+end
+function OnLuaButton_ApplyCouponFit(dialog)
+  local o=read_fields(dialog);if not o then return true end
+  local reg=Registry('ShipoMasterCoupons_1')
+  if reg:GetString('sheet','')~=active_sheet_key(VectricJob()) or reg:GetString('signature','')~=box_signature(o) then
+    notify('Материал, фрезы или параметры изменились после создания пробников. Создайте новые пробники.');return true
+  end
+  local updates={}
+  for _,item in ipairs({{'has_fit','CouponFitChoice','fit_','LockInterference'},{'has_seam','CouponSeamChoice','seam_','SeamInterference'}}) do
+    if reg:GetString(item[1],'0')=='1' then
+      local index=dialog:GetDropDownListValue(item[2]):match('([123])$')
+      local value=index and reg:GetString(item[3]..index,'') or ''
+      local number=tonumber(value)
+      if not number or number<=0 or number>.5 then notify('Выберите один из трёх вариантов пробника.');return true end
+      updates[#updates+1]={key=item[4],value=value,number=number}
+    end
+  end
+  if #updates==0 then notify('Создан только пробник гиба. Параметры натяга не изменены.');return true end
+  for _,item in ipairs(updates) do o[item.key]=item.number;dialog:UpdateTextField(item.key,item.value) end
+  o.joint_locks=true;dialog:UpdateCheckBox('joint_locks',true)
+  save_fields(o);reg:SetString('signature',box_signature(o))
+  dialog:UpdateLabelField('coupon_status','Выбранные натяги подставлены, плотная посадка включена. Проверьте фрезы и пересоздайте весь комплект.')
+  return true
+end
 function OnLuaButton_MouseRun(dialog)
   local action=dialog:GetTextField('MouseActionTicket')
   dialog:UpdateTextField('MouseActionTicket','')
   if action=='Create' then return OnLuaButton_Create(dialog) end
   if action=='CageCreate' then return OnLuaButton_CageCreate(dialog) end
   if action=='BoxAssembly' then return OnLuaButton_BoxAssembly(dialog) end
+  if action=='FitCoupons' then return OnLuaButton_FitCoupons(dialog) end
   return true
 end
 
@@ -913,6 +977,11 @@ function main(path)
   dialog:AddTextField('update_available','0')
   dialog:AddTextField('update_check_state','idle')
   dialog:AddLabelField('about_update_status','Проверка обновлений начнётся в фоне после открытия окна.')
+  for _,key in ipairs({'CouponFitChoice','CouponSeamChoice'}) do
+    dialog:AddDropDownList(key,'Вариант 2')
+    for i=1,3 do dialog:AddDropDownListValue(key,'Вариант '..i) end
+  end
+  dialog:AddLabelField('coupon_status','Пробники используют текущий материал и принятые фрезы. Натяги вокруг текущих значений.')
   local passport_reg=Registry('ShipoMasterPassport_1')
   dialog:AddTextField('passport_dir',passport_reg:GetString('folder',''))
   dialog:AddDirectoryPicker('ChoosePassport','passport_dir',true)

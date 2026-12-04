@@ -546,7 +546,11 @@ def _build_request(options):
 
 def build(options):
     from box_passport import attach_passport
-    return attach_passport(_build_request(options))
+    source=attach_passport(_build_request(options))
+    if options.get('task')=='fit_coupons':
+        from fit_coupons import build_coupons
+        return attach_passport(build_coupons(source))
+    return source
 
 def lua(value):
     if value is None:return 'nil'
